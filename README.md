@@ -1,11 +1,16 @@
-# Evermind — Worldwide AI Memory API (prototype)
+# Evermind — Change AI, keep your memory
+
+Portable, user-controlled memory for AI assistants and agents. Save
+preferences, decisions and context once; recall them in any model — with
+contradiction checks and JSON export instead of lock-in.
+**Early prototype, building in public. Self-host in 30 seconds, $0.
+No hosted billing yet.**
 
 The portable memory layer for AI apps and agents, worldwide. Save what your AI
 learns about each user once; recall it in any tool or model — no re-explaining,
 no lock-in. English-first, multilingual (incl. Bangla/code-mixed), self-hostable.
 
-Original $0 local prototype. Python stdlib + SQLite. See PLAN.md for global
-positioning, pricing, and customer plan.
+Original $0 local prototype. Python stdlib + SQLite.
 
 ## Run
 Needs Python 3.10+ only — no installs, no API key, no account.
@@ -32,8 +37,8 @@ add/search/delete/export, Bangla included. No app-store fee, no password.
 - `POST /v1/namespaces/{ns}/search`  `{"query":"...","limit":5,"mode":"hybrid|lexical|semantic"}`
 - `GET /v1/namespaces/{ns}/profile`
 
-Namespaces isolate users/agents/projects. Pricing plan: Free $0 / Pro $19 /
-Scale $99 / Enterprise custom (validate before billing).
+Namespaces isolate users/agents/projects. Early prototype — no hosted
+billing yet; planned free tier first.
 
 ## Extra top features (v0.2)
 - **Decay + importance**: auto importance (or pass `importance` 0–1); effective
@@ -56,12 +61,11 @@ Scale $99 / Enterprise custom (validate before billing).
   default; hits carry `lexical_score` + `semantic_score`.
 - **MCP server**: `python3 mcp_server.py` (stdio JSON-RPC, 8 tools:
   add/search/context/profile/contradictions/graph/export/delete).
-  Client config only after Shamima's yes.
 - **SDKs**: `sdk/python/evermind.py` (stdlib), `sdk/js/evermind.js`
   (zero-dep fetch, Node 18+/browser). Not published anywhere yet.
 - **Connectors prep**: `connectors/` — Web/GitHub/Notion/Drive/Gmail
   normalizers + chunk/dedupe/ingest pipeline, tested offline.
-  No account connected; each needs Shamima's yes + her own sign-in.
+  No account connected yet.
 
 ## Benchmark
 Honest local retrieval benchmark (accuracy/latency/portability, before/after
@@ -71,3 +75,13 @@ scores — different test.
 
 ## Credits
 - **Wakthi Anam Sakin** — UI/UX design, frontend, backend, coder.
+
+## Roadmap
+- [x] Local memory API + semantic/hybrid search, contradiction check, export/import
+- [x] MCP server (8 tools), Python/JS SDKs, PWA app
+- [ ] Hosted free tier (no card), API keys
+- [ ] Live connectors (Drive/Gmail/Notion/GitHub), framework examples
+
+## Licence
+AGPL-3.0 — see [LICENSE](LICENSE). Contributions welcome, see
+[CONTRIBUTING.md](CONTRIBUTING.md).
