@@ -1,0 +1,117 @@
+{
+  "dataset": {
+    "memories": 30,
+    "distractors": 20,
+    "queries": 30
+  },
+  "accuracy_by_category": {
+    "exact": {
+      "n": 8,
+      "top1": 8,
+      "top5": 8
+    },
+    "paraphrase": {
+      "n": 10,
+      "top1": 9,
+      "top5": 10
+    },
+    "bangla": {
+      "n": 3,
+      "top1": 3,
+      "top5": 3
+    },
+    "crosslingual": {
+      "n": 3,
+      "top1": 1,
+      "top5": 3
+    },
+    "ai": {
+      "n": 2,
+      "top1": 2,
+      "top5": 2
+    },
+    "negative": {
+      "n": 4,
+      "top1": 4,
+      "top5": 4
+    }
+  },
+  "accuracy_total": {
+    "n": 30,
+    "top1": 27,
+    "top5": 30
+  },
+  "failures": [
+    {
+      "cat": "paraphrase",
+      "q": "mom cheap buy",
+      "gold": "mother",
+      "rank": 2,
+      "top": [
+        "roman_mother",
+        "mother"
+      ]
+    },
+    {
+      "cat": "crosslingual",
+      "q": "mother red saree",
+      "gold": "bangla_mother",
+      "rank": 3,
+      "top": [
+        "mother",
+        "distractor18",
+        "bangla_mother"
+      ]
+    },
+    {
+      "cat": "crosslingual",
+      "q": "মা সস্তা জামা",
+      "gold": "roman_mother",
+      "rank": 3,
+      "top": [
+        "bangla_mother",
+        "mother",
+        "roman_mother"
+      ]
+    }
+  ],
+  "portability_simulated_clients": {
+    "ChatGPT": true,
+    "Gemini": true,
+    "Claude": true,
+    "Grok": true,
+    "DeepSeek": true,
+    "Copilot": true,
+    "Perplexity": true,
+    "Cursor": true,
+    "LangChain": true,
+    "Codex": true,
+    "OpenCode": true
+  },
+  "latency_local": {
+    "100": {
+      "ingest_total_s": 0.04,
+      "add_p50_ms": 0.35,
+      "add_p95_ms": 0.52,
+      "search_p50_ms": 0.26,
+      "search_p95_ms": 1.11,
+      "search_max_ms": 33.24
+    },
+    "1000": {
+      "ingest_total_s": 0.55,
+      "add_p50_ms": 0.38,
+      "add_p95_ms": 0.59,
+      "search_p50_ms": 1.22,
+      "search_p95_ms": 4.6,
+      "search_max_ms": 36.17
+    },
+    "10000": {
+      "ingest_total_s": 15.69,
+      "add_p50_ms": 0.72,
+      "add_p95_ms": 1.8,
+      "search_p50_ms": 10.77,
+      "search_p95_ms": 105.18,
+      "search_max_ms": 280.95
+    }
+  }
+}
