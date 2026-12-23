@@ -1,0 +1,11 @@
+{
+  "description": "Evermind \u2014 portable memory layer for AI apps and agents (prototype SDK, not yet published)",
+  "exports": {
+    ".": "./evermind.js"
+  },
+  "license": "AGPL-3.0-only",
+  "main": "evermind.js",
+  "name": "evermind",
+  "type": "module",
+  "version": "0.3.0"
+}
