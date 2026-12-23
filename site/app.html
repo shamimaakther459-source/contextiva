@@ -1,0 +1,177 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Evermind App — One memory. Every AI.</title>
+<meta name="description" content="Evermind mobile app: save a memory once, recall it in any AI. Works offline, no lock-in.">
+<meta name="theme-color" content="#090B10">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Evermind">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;color:#EEF3FF;background:#090B10;min-height:100dvh;
+background-image:radial-gradient(600px 420px at 15% 0%,rgba(57,123,255,.30),transparent 60%),radial-gradient(520px 420px at 95% 20%,rgba(91,147,255,.20),transparent 60%),linear-gradient(160deg,#0E121A,#090B10 55%,#151A23);background-attachment:fixed}
+.glass{background:rgba(21,26,35,.68);backdrop-filter:blur(18px) saturate(150%);-webkit-backdrop-filter:blur(18px) saturate(150%);border:1px solid rgba(57,123,255,.16);box-shadow:0 18px 44px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.14)}
+header{position:sticky;top:0;z-index:5;padding:calc(12px + env(safe-area-inset-top)) 18px 12px;display:flex;align-items:center;gap:12px;border-radius:0 0 22px 22px}
+header img{width:40px;height:40px;border-radius:11px}
+header .t{font-weight:800;font-size:20px;letter-spacing:-.02em}
+header .s{color:#9FB0C9;font-size:12.5px}
+header .mode{margin-left:auto;font-size:12px;font-weight:700;color:#7AA8FF;border:1px solid rgba(57,123,255,.4);padding:6px 11px;border-radius:999px;white-space:nowrap}
+main{max-width:560px;margin:auto;padding:18px 16px calc(96px + env(safe-area-inset-bottom))}
+h1{font-size:27px;letter-spacing:-.03em;margin:8px 0 6px}
+.sub{color:#9FB0C9;line-height:1.6;margin:0 0 18px;font-size:15px}
+.panel{border-radius:22px;padding:20px;margin-bottom:16px}
+.panel h2{margin:0 0 6px;font-size:18px}
+.hint{color:#7E8DA6;font-size:13.5px;margin:0 0 10px;line-height:1.55}
+label{display:block;font-size:13.5px;color:#C9D5EA;margin:12px 0 7px;font-weight:600}
+input,textarea{width:100%;padding:15px 16px;border-radius:14px;border:1px solid rgba(57,123,255,.22);background:rgba(9,11,16,.85);color:#EEF3FF;font-size:16px;font-family:inherit;outline:none}
+input:focus,textarea:focus{border-color:#5B93FF;box-shadow:0 0 0 3px rgba(91,147,255,.25)}
+.btn{display:block;width:100%;padding:15px;border-radius:14px;font-weight:800;font-size:16px;border:0;cursor:pointer;font-family:inherit;min-height:52px}
+.btn.primary{background:linear-gradient(120deg,#397BFF,#7AA8FF);color:#090B10;margin-top:14px}
+.btn.ghost{background:transparent;color:#EEF3FF;border:1px solid rgba(57,123,255,.4);margin-top:12px}
+.btn:active{transform:scale(.985)}
+.msg{border-radius:13px;padding:12px 15px;margin-top:14px;font-size:14px;display:none;line-height:1.55}
+.msg.ok{display:block;background:rgba(91,147,255,.13);border:1px solid rgba(91,147,255,.45)}
+.msg.err{display:block;background:rgba(248,113,113,.14);border:1px solid rgba(248,113,113,.5)}
+.mem{border-radius:16px;padding:15px 16px;margin-top:11px;background:rgba(28,35,48,.75);border:1px solid rgba(57,123,255,.13)}
+.mem b{color:#5B93FF;font-size:12px;letter-spacing:.06em}
+.mem p{margin:5px 0 0;line-height:1.55;word-wrap:break-word}
+.mem .del{float:right;background:transparent;border:1px solid rgba(248,113,113,.5);color:#FCA5A5;border-radius:9px;padding:7px 12px;cursor:pointer;font:700 12.5px inherit;min-height:36px}
+#install{display:none}
+#install.show{display:block}
+.count{color:#9FB0C9;font-size:13.5px;margin:2px 0 4px}
+footer{text-align:center;color:#7E8DA6;font-size:13px;line-height:1.8;padding:8px 16px 4px}
+nav.tabs{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:5;border-radius:20px;display:flex;padding:8px;max-width:536px;margin:auto}
+nav.tabs a{flex:1;text-align:center;color:#C9D5EA;text-decoration:none;font-weight:700;font-size:13.5px;padding:12px 4px;border-radius:14px;min-height:48px}
+nav.tabs a.on{background:rgba(57,123,255,.20);color:#EEF3FF}
+section{display:none}section.on{display:block}
+</style></head><body>
+<header class="glass"><img src="icon-192.png" alt="Evermind logo">
+<div><div class="t">Evermind</div><div class="s">One memory. Every AI.</div></div>
+<span class="mode" id="mode">Offline-ready</span></header>
+<main>
+<h1>Your AI memory, in your pocket</h1>
+<p class="sub">Save once — recall in ChatGPT, Claude, Gemini, Grok, DeepSeek, Copilot, Perplexity, Muse AI. Memories stay on this phone until you export them. No lock-in.</p>
+
+<div class="panel glass" id="install"><h2>📲 Install Evermind</h2>
+<p class="hint" id="install-hint">Add Evermind to your home screen — it opens like a real app and works offline.</p>
+<button class="btn primary" id="install-btn">Install app</button></div>
+
+<section id="tab-add" class="on">
+<div class="panel glass"><h2>➕ Add a memory</h2>
+<p class="hint">Teach your AI one fact. Try: “Rina runs a saree shop in Dhaka” or “আমার মা লাল শাড়ি পছন্দ করেন”.</p>
+<label for="add-text">Memory</label>
+<textarea id="add-text" rows="3" placeholder="What should your AI remember?"></textarea>
+<button class="btn primary" id="add-btn">Save memory</button>
+<div class="msg" id="add-msg" role="status"></div>
+<button class="btn ghost" id="export-btn">⬇ Export my memory (JSON)</button></div>
+</section>
+
+<section id="tab-search">
+<div class="panel glass"><h2>🔍 Search memory</h2>
+<p class="hint">Ask in your own words — English or Bangla.</p>
+<label for="q">Question</label>
+<input id="q" type="search" placeholder="what shop does Rina run?">
+<button class="btn primary" id="search-btn">Search</button>
+<div id="results"></div></div>
+</section>
+
+<section id="tab-list">
+<div class="panel glass"><h2>🧠 My memories</h2>
+<p class="count" id="count">0 memories</p>
+<div id="mem-list"></div></div>
+</section>
+
+<footer>Evermind — permanent memory for AI, worldwide.<br>
+Credits: <strong style="color:#E6EEF5">Wakthi Anam Sakin</strong> — UI/UX design, frontend, backend, coder.</footer>
+</main>
+<nav class="tabs glass" aria-label="Evermind app">
+<a href="#add" data-tab="add" class="on">➕ Add</a>
+<a href="#search" data-tab="search">🔍 Search</a>
+<a href="#list" data-tab="list">🧠 Memories</a>
+</nav>
+<script>
+// Evermind PWA: on-phone memory first (localStorage, survives reload/close),
+// real API when the same origin serves it. Demo login only — never a password.
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let demoUser=null;try{demoUser=JSON.parse(localStorage.getItem('evermind_demo_user')||'null')}catch(e){}
+function nsFor(u){if(!u||!u.email)return 'user-1';let h=0;for(const c of u.email)h=(h*31+c.charCodeAt(0))>>>0;
+ return 'user-'+u.email.split('@')[0].toLowerCase().replace(/[^a-z0-9]+/g,'-').slice(0,24)+'-'+h.toString(36)}
+const NS=nsFor(demoUser), KEY='evermind_memories_'+NS;
+const ORIGIN=(location.protocol==='http:'||location.protocol==='https:')?location.origin:null;
+const API=ORIGIN?ORIGIN+'/v1/namespaces/'+encodeURIComponent(NS):null;
+let online=false, items=[];
+try{items=JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){items=[]}
+const persist=()=>{try{localStorage.setItem(KEY,JSON.stringify(items))}catch(e){}};
+async function ping(){if(!API)return false;
+ try{const r=await fetch(ORIGIN+'/health');const d=r.ok?await r.json().catch(()=>null):null;
+  online=!!(d&&d.service==='Evermind')}catch(e){online=false}
+ $('mode').textContent=online?'Local API':'On-phone';return online}
+function render(){$('count').textContent=items.length+(items.length===1?' memory':' memories');
+ $('mem-list').innerHTML=items.slice().reverse().map(m=>
+  '<div class="mem"><button class="del" data-del="'+esc(m.id)+'" aria-label="Delete memory">Delete</button><b>MEMORY</b><p>'+esc(m.content)+'</p></div>').join('')
+  ||'<div class="mem"><p>No memories yet — add your first one in the Add tab.</p></div>';
+ document.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>delMem(b.dataset.del));}
+async function refresh(){await ping();
+ if(online){try{const r=await fetch(API+'/memories');if(!r.ok)throw 0;const d=await r.json();
+  items=(d.results||[]).map(x=>({id:String(x.id),content:x.content}));persist();}catch(e){online=false;$('mode').textContent='On-phone'}}
+ render();}
+async function delMem(id){const m=$('add-msg');
+ if(online&&!id.startsWith('local-')){try{const r=await fetch(API+'/memories/'+encodeURIComponent(id),{method:'DELETE'});if(!r.ok)throw 0}catch(e){}}
+ items=items.filter(x=>x.id!==id);persist();render();
+ m.className='msg ok';m.textContent='Memory deleted.';}
+$('add-btn').onclick=async()=>{const t=$('add-text').value.trim(),m=$('add-msg');
+ if(!t){m.className='msg err';m.textContent='Type a memory first — e.g. “Rina runs a saree shop in Dhaka”.';$('add-text').focus();return}
+ if(online){try{const r=await fetch(API+'/memories',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({content:t})});
+  const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||('HTTP '+r.status));
+  m.className='msg ok';m.textContent='Saved to Evermind.'+((d.contradictions&&d.contradictions.length)?' ⚠ Contradiction flagged — check the conflicting fact.':'');
+ }catch(e){online=false;$('mode').textContent='On-phone';
+  items.push({id:'local-'+Date.now(),content:t});persist();
+  m.className='msg ok';m.textContent='API offline — saved on this phone.'}}
+ else{items.push({id:'local-'+Date.now(),content:t});persist();
+  m.className='msg ok';m.textContent='Saved on this phone. It will still be here when you reopen the app.'}
+ $('add-text').value='';await refresh();};
+$('search-btn').onclick=async()=>{const q=$('q').value.trim();
+ if(!q){$('results').innerHTML='<div class="mem"><p>Type a question first — e.g. “what shop does Rina run?”</p></div>';$('q').focus();return}
+ let hits=null;
+ if(online){try{const r=await fetch(API+'/search',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({query:q,limit:5})});
+  if(!r.ok)throw 0;const d=await r.json();hits=(d.results||[]).map(x=>({t:x.content,s:x.score}));}catch(e){online=false;$('mode').textContent='On-phone'}}
+ if(hits===null){const words=q.toLowerCase().split(/[^\p{L}\p{M}\p{N}]+/u).filter(w=>w.length>=2);
+  hits=items.map(m=>({t:m.content,s:words.filter(w=>m.content.toLowerCase().includes(w)).length}))
+   .filter(h=>h.s>0).sort((a,b)=>b.s-a.s);}
+ $('results').innerHTML=hits.length?hits.map(h=>'<div class="mem"><b>'+(Number.isFinite(h.s)?'SCORE '+Number(h.s).toFixed(2):'MATCH')+'</b><p>'+esc(h.t)+'</p></div>').join('')
+  :'<div class="mem"><p>I don’t have that in memory yet — add it in the Add tab, then ask again.</p></div>';};
+$('export-btn').onclick=async()=>{let data=null;
+ if(online){try{const r=await fetch(API+'/export');if(r.ok)data=await r.json()}catch(e){}}
+ if(!data)data={format:'evermind.portable.v1',namespace:NS,memories:items.map(m=>({content:m.content}))};
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));
+ a.download='evermind-memory-export.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+ const m=$('add-msg');m.className='msg ok';m.textContent='Memory exported as open JSON — no lock-in.';};
+$('q').addEventListener('keydown',e=>{if(e.key==='Enter')$('search-btn').click()});
+// Tabs (hash-routed, thumb-friendly)
+function show(tab){document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id==='tab-'+tab));
+ document.querySelectorAll('nav.tabs a').forEach(a=>a.classList.toggle('on',a.dataset.tab===tab));}
+document.querySelectorAll('nav.tabs a').forEach(a=>a.onclick=e=>{e.preventDefault();history.replaceState(null,'','#'+a.dataset.tab);show(a.dataset.tab)});
+show(['add','search','list'].includes(location.hash.slice(1))?location.hash.slice(1):'add');
+// Install prompt (Android/Chrome) + honest iOS instructions (no prompt exists there)
+let deferred=null;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;$('install').classList.add('show')});
+const isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent);
+const installed=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+if(isIOS&&!installed){$('install').classList.add('show');
+ $('install-hint').textContent='On iPhone: tap Share, then “Add to Home Screen”. Evermind then opens like a real app and works offline.';
+ $('install-btn').textContent='Got it';}
+$('install-btn').onclick=async()=>{if(deferred){deferred.prompt();
+ const c=await deferred.userChoice.catch(()=>null);deferred=null;
+ if(c&&c.outcome==='accepted')$('install').classList.remove('show');}
+ else $('install').classList.remove('show');};
+addEventListener('appinstalled',()=>$('install').classList.remove('show'));
+// Offline shell
+if('serviceWorker' in navigator&&(location.protocol==='http:'||location.protocol==='https:'))
+ navigator.serviceWorker.register('sw.js').catch(()=>{});
+refresh();
+</script></body></html>

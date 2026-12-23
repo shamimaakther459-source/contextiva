@@ -1,0 +1,89 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dashboard — Evermind</title><link rel="stylesheet" href="style.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23397BFF'/%3E%3Cpath d='M20 44V20h18v6H27v4h9v6h-9v8z' fill='white'/%3E%3C/svg%3E"><meta name="theme-color" content="#090B10"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><script>if("serviceWorker" in navigator&&(location.protocol==="http:"||location.protocol==="https:"))addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))</script></head><body>
+<div class="bg"></div><div class="orb a"></div><div class="orb b"></div>
+<nav class="glass"><a class="logo" href="index.html"><svg viewBox="0 0 64 64"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#397BFF"/><stop offset="1" stop-color="#397BFF"/></linearGradient></defs><rect width="64" height="64" rx="16" fill="url(#g)"/><path d="M19 45V19h22v6H26v4h12v6H26v4h15v6z" fill="white"/><circle cx="47" cy="44" r="4" fill="white" opacity=".9"/></svg>Evermind</a><button class="menu-btn" type="button" aria-label="Open menu" aria-expanded="false" onclick="var l=this.parentElement.querySelector('.links');var o=l.classList.toggle('open');this.setAttribute('aria-expanded',o)">☰ Menu</button><div class="links"><a href="index.html#features">Features</a><a href="docs.html">Docs</a><a href="pricing.html">Pricing</a><a href="dashboard.html" class=on>Dashboard</a><a href="login.html">Log in</a></div>
+<a class="btn primary" style="padding:10px 20px" href="signup.html">Start free</a></nav>
+<main><h1 style="text-align:left;margin-bottom:6px">Dashboard</h1>
+<p style="color:#9FB0C9;margin:0">Add memories and search them like your AI would. Connects to your local Evermind at <code>127.0.0.1:8765</code>; if it is offline, demo mode keeps memories in this page.</p>
+<div class="stats">
+<div class="stat glass"><div class="n" id="st-count">0</div><div class="l">Memories</div></div>
+<div class="stat glass"><div class="n" id="st-search">0</div><div class="l">Searches</div></div>
+<div class="stat glass"><div class="n" id="st-mode">Demo</div><div class="l">Mode</div></div>
+<div class="stat glass"><div class="n" id="st-ns" style="font-size:20px;padding-top:8px">user-1</div><div class="l">Namespace</div></div></div>
+<div class="dash">
+<div class="panel glass"><h2>➕ Add a memory</h2><p class="hint">Teach your AI one fact. Try: “Rina runs a saree shop in Dhaka” or “আমার মা লাল শাড়ি পছন্দ করেন”.</p>
+<label for="add-text">Memory</label><textarea id="add-text" rows="3" placeholder="What should your AI remember?"></textarea>
+<button class="btn primary" id="add-btn" style="margin-top:16px;width:100%">Save memory</button>
+<div class="msg" id="add-msg"></div><button class="btn ghost glass" id="export-btn" style="margin-top:14px;width:100%">⬇ Export my memory (JSON)</button><div id="mem-list"></div></div>
+<div class="panel glass"><h2>🔍 Search memory</h2><p class="hint">Ask in your own words — hybrid keyword + meaning search, Bangla included.</p>
+<label for="q">Question</label><input id="q" placeholder="what shop does Rina run?">
+<button class="btn primary" id="search-btn" style="margin-top:16px;width:100%">Search</button>
+<div id="results"></div></div>
+</div>
+<script>
+// API base: same origin when served over http(s) (hosted or local server),
+// else the local dev server. Health must identify as Evermind, so a static
+// host's SPA fallback (200 HTML) can never be mistaken for the API.
+const ORIGIN=(location.protocol==='http:'||location.protocol==='https:')?location.origin:'http://127.0.0.1:8765';
+let demoUser=null;try{demoUser=JSON.parse(localStorage.getItem('evermind_demo_user')||'null')}catch(e){}
+// Per-user namespace so one demo user's memories never mix with another's.
+function nsFor(u){if(!u||!u.email)return 'user-1';let h=0;for(const c of u.email)h=(h*31+c.charCodeAt(0))>>>0;
+ return 'user-'+u.email.split('@')[0].toLowerCase().replace(/[^a-z0-9]+/g,'-').slice(0,24)+'-'+h.toString(36)}
+const NS=nsFor(demoUser);
+const API=ORIGIN+'/v1/namespaces/'+encodeURIComponent(NS);
+let demo=[],searches=0,online=false;
+const $=id=>document.getElementById(id);
+$('st-ns').textContent=NS;
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+async function ping(){try{const r=await fetch(ORIGIN+'/health');const d=r.ok?await r.json().catch(()=>null):null;
+ online=!!(d&&d.service==='Evermind')}catch(e){online=false}
+ $('st-mode').textContent=online?'Local API':'Demo';}
+let memItems=[]; // {id,content}
+function renderList(items){memItems=items;$('st-count').textContent=items.length;
+ $('mem-list').innerHTML=items.slice().reverse().map(m=>'<div class="mem"><button class="del" data-del="'+esc(m.id||'')+'" aria-label="Delete memory">Delete</button><b>MEMORY</b><p>'+esc(m.content)+'</p></div>').join('')
+  ||'<div class="mem"><p>No memories yet — add your first one above.</p></div>';
+ document.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>delMem(b.dataset.del));}
+async function refresh(){await ping();
+ if(online){try{const r=await fetch(API+'/memories');if(!r.ok)throw 0;const d=await r.json();
+  renderList((d.results||[]).map(x=>({id:x.id,content:x.content})));return}catch(e){online=false;$('st-mode').textContent='Demo'}}
+ renderList(demo.map((t,i)=>({id:'demo-'+i,content:t})));}
+async function delMem(id){const m=$('add-msg');
+ if(online&&id&&!id.startsWith('demo-')){try{const r=await fetch(API+'/memories/'+encodeURIComponent(id),{method:'DELETE'});
+  if(!r.ok)throw 0;m.className='msg ok';m.textContent='Memory deleted.'}catch(e){m.className='msg err';m.textContent='Could not delete — API error. Try again.'}}
+ else{demo=demo.filter((_,i)=>'demo-'+i!==id);m.className='msg ok';m.textContent='Memory deleted (demo mode).'}
+ refresh();}
+$('add-btn').onclick=async()=>{const t=$('add-text').value.trim();const m=$('add-msg');
+ if(!t){m.className='msg err';m.textContent='Type a memory first — e.g. “Rina runs a saree shop in Dhaka”.';$('add-text').focus();return}
+ if(online){try{const r=await fetch(API+'/memories',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({content:t})});
+  const d=await r.json().catch(()=>({}));
+  if(!r.ok)throw new Error(d.error||('HTTP '+r.status));
+  m.className='msg ok';
+  m.textContent='Saved to Evermind.'+((d.contradictions&&d.contradictions.length)?' ⚠ Contradiction flagged — check the conflicting fact.':'');
+ }catch(e){if(e instanceof TypeError){online=false;demo.push(t);m.className='msg ok';m.textContent='API offline — saved in demo mode.'}
+  else{m.className='msg err';m.textContent='Not saved: '+e.message;return}}}
+ else{demo.push(t);m.className='msg ok';m.textContent='Saved in demo mode. Run python3 app.py for the real local API.'}
+ $('add-text').value='';await refresh();};
+$('search-btn').onclick=async()=>{const q=$('q').value.trim();
+ if(!q){$('results').innerHTML='<div class="mem"><p>Type a question first — e.g. “what shop does Rina run?”</p></div>';$('q').focus();return}
+ searches++;$('st-search').textContent=searches;
+ let hits=null;
+ if(online){try{const r=await fetch(API+'/search',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({query:q,limit:5})});
+  if(!r.ok)throw 0;const d=await r.json();hits=(d.results||[]).map(x=>({t:x.content,s:x.score}));}catch(e){online=false;$('st-mode').textContent='Demo'}}
+ if(hits===null){const words=q.toLowerCase().split(/[^\p{L}\p{M}\p{N}]+/u).filter(w=>w.length>=2);
+  hits=demo.map(t=>({t,s:words.filter(w=>t.toLowerCase().includes(w)).length})).filter(h=>h.s>0).sort((a,b)=>b.s-a.s);}
+ $('results').innerHTML=hits.length?hits.map(h=>'<div class="mem"><b>'+(Number.isFinite(h.s)?'SCORE '+Number(h.s).toFixed(2):'MATCH')+'</b><p>'+esc(h.t)+'</p></div>').join('')
+  :'<div class="mem"><p>No memory matched yet — add one on the left, then ask again.</p></div>';};
+$('export-btn').onclick=async()=>{let data;
+ if(online){try{const r=await fetch(API+'/export');if(!r.ok)throw 0;data=await r.json()}catch(e){data=null}}
+ if(!data)data={format:'evermind.portable.v1',namespace:NS,memories:demo.map(content=>({content}))};
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));
+ a.download='evermind-memory-export.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+ const m=$('add-msg');m.className='msg ok';m.textContent='Memory exported as open JSON — no lock-in.';};
+$('q').addEventListener('keydown',e=>{if(e.key==='Enter')$('search-btn').click()});
+$('add-text').addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey))$('add-btn').click()});
+if(demoUser&&demoUser.name)document.querySelector('main p').insertAdjacentHTML('beforeend','<br>Welcome, <b>'+esc(demoUser.name)+'</b> (demo session — no account stored on a server).');
+refresh();
+</script></main>
+<footer>Evermind — permanent memory for AI, worldwide.<br>Credits: <strong style="color:#E6EEF5">Wakthi Anam Sakin</strong> — UI/UX design, frontend, backend, coder.</footer>
+</body></html>
