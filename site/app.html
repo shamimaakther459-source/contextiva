@@ -39,7 +39,8 @@ input:focus,textarea:focus{border-color:#5B93FF;box-shadow:0 0 0 3px rgba(91,147
 .mem{border-radius:16px;padding:15px 16px;margin-top:11px;background:rgba(28,35,48,.75);border:1px solid rgba(57,123,255,.13)}
 .mem b{color:#5B93FF;font-size:12px;letter-spacing:.06em}
 .mem p{margin:5px 0 0;line-height:1.55;word-wrap:break-word}
-.mem .del{float:right;background:transparent;border:1px solid rgba(248,113,113,.5);color:#FCA5A5;border-radius:9px;padding:7px 12px;cursor:pointer;font:700 12.5px inherit;min-height:36px}
+.mem-actions{float:right;display:flex;gap:6px}.mem .edit{background:transparent;border:1px solid rgba(91,147,255,.55);color:#7AA8FF;border-radius:9px;padding:7px 12px;cursor:pointer;font:700 12.5px inherit;min-height:36px}.mem-edit{clear:both;margin-top:10px}.mem-edit textarea{min-height:0}.undo-btn{background:transparent;border:1px solid rgba(91,147,255,.6);color:#7AA8FF;border-radius:8px;padding:3px 12px;cursor:pointer;font:700 13px inherit}
+.mem .del{background:transparent;border:1px solid rgba(248,113,113,.5);color:#FCA5A5;border-radius:9px;padding:7px 12px;cursor:pointer;font:700 12.5px inherit;min-height:36px}
 #install{display:none}
 #install.show{display:block}
 .count{color:#9FB0C9;font-size:13.5px;margin:2px 0 4px}
@@ -67,7 +68,8 @@ section{display:none}section.on{display:block}
 <textarea id="add-text" rows="3" placeholder="What should your AI remember?"></textarea>
 <button class="btn primary" id="add-btn">Save memory</button>
 <div class="msg" id="add-msg" role="status"></div>
-<button class="btn ghost" id="export-btn">⬇ Export my memory (JSON)</button></div>
+<button class="btn ghost" id="export-btn">⬇ Export my memory (JSON)</button>
+<button class="btn ghost" id="copypack-btn">📋 Copy context pack</button></div>
 </section>
 
 <section id="tab-search">
@@ -81,7 +83,7 @@ section{display:none}section.on{display:block}
 
 <section id="tab-list">
 <div class="panel glass"><h2>🧠 My memories</h2>
-<p class="count" id="count">0 memories</p>
+<p class="count" id="count">0 memories</p><div class="msg" id="list-msg" role="status"></div>
 <div id="mem-list"></div></div>
 </section>
 
@@ -93,72 +95,80 @@ Credits: <strong style="color:#E6EEF5">Wakthi Anam Sakin</strong> — UI/UX desi
 <a href="#search" data-tab="search">🔍 Search</a>
 <a href="#list" data-tab="list">🧠 Memories</a>
 </nav>
+<script src="contextiva-memory.js"></script>
 <script>
-// Contextiva PWA: on-phone memory first (localStorage, survives reload/close),
+// Contextiva PWA: shared localStorage store (same as index + dashboard),
 // real API when the same origin serves it. Demo login only — never a password.
-const $=id=>document.getElementById(id);
-const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-let demoUser=null;try{demoUser=JSON.parse((localStorage.getItem('contextiva_demo_user')||localStorage.getItem('evermind_demo_user'))||'null')}catch(e){}
-function nsFor(u){if(!u||!u.email)return 'user-1';let h=0;for(const c of u.email)h=(h*31+c.charCodeAt(0))>>>0;
- return 'user-'+u.email.split('@')[0].toLowerCase().replace(/[^a-z0-9]+/g,'-').slice(0,24)+'-'+h.toString(36)}
-const NS=nsFor(demoUser), KEY='contextiva_memories_'+NS;
-try{if(!localStorage.getItem(KEY)&&localStorage.getItem('evermind_memories_'+NS))localStorage.setItem(KEY,localStorage.getItem('evermind_memories_'+NS))}catch(e){} // legacy migration
+const $=id=>document.getElementById(id),CS=window.ContextivaStore,esc=CS.esc,NS=CS.NS;
 const ORIGIN=(location.protocol==='http:'||location.protocol==='https:')?location.origin:null;
 const API=ORIGIN?ORIGIN+'/v1/namespaces/'+encodeURIComponent(NS):null;
-let online=false, items=[];
-try{items=JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){items=[]}
-const persist=()=>{try{localStorage.setItem(KEY,JSON.stringify(items))}catch(e){}};
+let online=false,items=CS.ensure();
+const clearSearch=()=>{$('results').innerHTML=''};
 async function ping(){if(!API)return false;
  try{const r=await fetch(ORIGIN+'/health');const d=r.ok?await r.json().catch(()=>null):null;
   online=!!(d&&d.service==='Contextiva')}catch(e){online=false}
  $('mode').textContent=online?'Local API':'On-phone';return online}
 function render(){$('count').textContent=items.length+(items.length===1?' memory':' memories');
- $('mem-list').innerHTML=items.slice().reverse().map(m=>
-  '<div class="mem"><button class="del" data-del="'+esc(m.id)+'" aria-label="Delete memory">Delete</button><b>MEMORY</b><p>'+esc(m.content)+'</p></div>').join('')
-  ||'<div class="mem"><p>No memories yet — add your first one in the Add tab.</p></div>';
- document.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>delMem(b.dataset.del));}
+ CS.renderList($('mem-list'),items,{onDelete:delMem,onCorrect:correctMem},'No memories yet — add your first one in the Add tab.');}
 async function refresh(){await ping();
  if(online){try{const r=await fetch(API+'/memories');if(!r.ok)throw 0;const d=await r.json();
-  items=(d.results||[]).map(x=>({id:String(x.id),content:x.content}));persist();}catch(e){online=false;$('mode').textContent='On-phone'}}
+  items=(d.results||[]).map(x=>({id:String(x.id),content:x.content}));CS.save(items);}catch(e){online=false;$('mode').textContent='On-phone';items=CS.ensure()}}
  render();}
-async function delMem(id){const m=$('add-msg');
- if(online&&!id.startsWith('local-')){try{const r=await fetch(API+'/memories/'+encodeURIComponent(id),{method:'DELETE'});if(!r.ok)throw 0}catch(e){}}
- items=items.filter(x=>x.id!==id);persist();render();
- m.className='msg ok';m.textContent='Memory deleted.';}
+async function delMem(id){const m=items.find(x=>x.id===id);if(!m)return;
+ if(!confirm('Delete this memory?\n\n“'+m.content+'”'))return;
+ clearSearch();
+ if(online&&!id.startsWith('local-')&&!id.startsWith('example-')){
+  try{const r=await fetch(API+'/memories/'+encodeURIComponent(id),{method:'DELETE'});if(!r.ok)throw 0;
+   const removed=CS.remove(items,id);render();
+   CS.showMsg($('list-msg'),'ok','Memory deleted.',async()=>{try{await fetch(API+'/memories',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({content:m.content})})}catch(e){}
+    CS.restore(items,removed);render();CS.showMsg($('list-msg'),'ok','Restored ✓ — memory is back.');});return;
+  }catch(e){CS.showMsg($('list-msg'),'err','Could not delete — API error. Memory kept.');return}}
+ const removed=CS.remove(items,id);render();
+ CS.showMsg($('list-msg'),'ok','Memory deleted.',()=>{CS.restore(items,removed);render();CS.showMsg($('list-msg'),'ok','Restored ✓ — memory is back.');});}
+async function correctMem(id,text){clearSearch();
+ if(online&&!id.startsWith('local-')&&!id.startsWith('example-')){
+  if(CS.isSecret(text)){CS.showMsg($('list-msg'),'err','That looks like a password or secret — not saved. Old memory kept.');return}
+  try{const r=await fetch(API+'/memories/'+encodeURIComponent(id),{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({content:text})});
+   if(!r.ok)throw 0;await refresh();CS.showMsg($('list-msg'),'ok','Corrected ✓ — old version replaced.');return;
+  }catch(e){CS.showMsg($('list-msg'),'err','Could not correct — API error. Old memory kept.');return}}
+ const r=CS.correct(items,id,text);
+ if(r.error){CS.showMsg($('list-msg'),'err',r.error);return}
+ render();CS.showMsg($('list-msg'),'ok','Corrected ✓ — old version replaced. Every AI now recalls the new one.');}
 $('add-btn').onclick=async()=>{const t=$('add-text').value.trim(),m=$('add-msg');
- if(!t){m.className='msg err';m.textContent='Type a memory first — e.g. “Rina runs a saree shop in Dhaka”.';$('add-text').focus();return}
+ if(!t){CS.showMsg(m,'err','Type a memory first — e.g. “Rina runs a saree shop in Dhaka”.');$('add-text').focus();return}
+ if(CS.isSecret(t)){CS.showMsg(m,'err','That looks like a password or secret — Contextiva will not save it.');return}
+ if(items.some(x=>x.content.trim().toLowerCase()===t.toLowerCase())){CS.showMsg(m,'err','Already saved — duplicate blocked.');return}
+ clearSearch();
  if(online){try{const r=await fetch(API+'/memories',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({content:t})});
   const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||('HTTP '+r.status));
-  m.className='msg ok';m.textContent='Saved to Contextiva.'+((d.contradictions&&d.contradictions.length)?' ⚠ Contradiction flagged — check the conflicting fact.':'');
+  CS.showMsg(m,'ok','Saved ✓ to Contextiva.'+((d.contradictions&&d.contradictions.length)?' ⚠ Contradiction flagged — correct the old fact in Memories.':''));
  }catch(e){online=false;$('mode').textContent='On-phone';
-  items.push({id:'local-'+Date.now(),content:t});persist();
-  m.className='msg ok';m.textContent='API offline — saved on this phone.'}}
- else{items.push({id:'local-'+Date.now(),content:t});persist();
-  m.className='msg ok';m.textContent='Saved on this phone. It will still be here when you reopen the app.'}
+  const r=CS.add(items,t);CS.showMsg(m,r.error?'err':'ok',r.error||'API offline — saved ✓ on this phone.');}}
+ else{const r=CS.add(items,t);
+  CS.showMsg(m,r.error?'err':'ok',r.error||'Saved ✓ on this phone — shared with the website + dashboard, still here when you reopen.');}
  $('add-text').value='';await refresh();};
-$('search-btn').onclick=async()=>{const q=$('q').value.trim();
+$('search-btn').onclick=async()=>{const q=$('q').value.trim();clearSearch();
  if(!q){$('results').innerHTML='<div class="mem"><p>Type a question first — e.g. “what shop does Rina run?”</p></div>';$('q').focus();return}
  let hits=null;
  if(online){try{const r=await fetch(API+'/search',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({query:q,limit:5})});
   if(!r.ok)throw 0;const d=await r.json();hits=(d.results||[]).map(x=>({t:x.content,s:x.score}));}catch(e){online=false;$('mode').textContent='On-phone'}}
- if(hits===null){const words=q.toLowerCase().split(/[^\p{L}\p{M}\p{N}]+/u).filter(w=>w.length>=2);
-  hits=items.map(m=>({t:m.content,s:words.filter(w=>m.content.toLowerCase().includes(w)).length}))
-   .filter(h=>h.s>0).sort((a,b)=>b.s-a.s);}
+ if(hits===null)hits=CS.search(items,q);
  $('results').innerHTML=hits.length?hits.map(h=>'<div class="mem"><b>'+(Number.isFinite(h.s)?'SCORE '+Number(h.s).toFixed(2):'MATCH')+'</b><p>'+esc(h.t)+'</p></div>').join('')
   :'<div class="mem"><p>I don’t have that in memory yet — add it in the Add tab, then ask again.</p></div>';};
+$('q').addEventListener('input',clearSearch); // typing clears stale results
 $('export-btn').onclick=async()=>{let data=null;
  if(online){try{const r=await fetch(API+'/export');if(r.ok)data=await r.json()}catch(e){}}
- if(!data)data={format:'contextiva.portable.v1',namespace:NS,memories:items.map(m=>({content:m.content}))};
+ if(!data)data={format:'contextiva.portable.v1',namespace:NS,memories:items.filter(m=>!m.example).map(m=>({content:m.content}))};
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));
  a.download='contextiva-memory-export.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
- const m=$('add-msg');m.className='msg ok';m.textContent='Memory exported as open JSON — no lock-in.';};
+ CS.showMsg($('add-msg'),'ok','Memory exported as open JSON — no lock-in.');};
+$('copypack-btn').onclick=()=>CS.copyPack(items,$('add-msg'));
 $('q').addEventListener('keydown',e=>{if(e.key==='Enter')$('search-btn').click()});
-// Tabs (hash-routed, thumb-friendly)
+addEventListener('storage',e=>{if(e.key===CS.KEY&&!online){items=CS.ensure();render();clearSearch()}});
 function show(tab){document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id==='tab-'+tab));
  document.querySelectorAll('nav.tabs a').forEach(a=>a.classList.toggle('on',a.dataset.tab===tab));}
 document.querySelectorAll('nav.tabs a').forEach(a=>a.onclick=e=>{e.preventDefault();history.replaceState(null,'','#'+a.dataset.tab);show(a.dataset.tab)});
 show(['add','search','list'].includes(location.hash.slice(1))?location.hash.slice(1):'add');
-// Install prompt (Android/Chrome) + honest iOS instructions (no prompt exists there)
 let deferred=null;
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;$('install').classList.add('show')});
 const isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent);
@@ -171,7 +181,6 @@ $('install-btn').onclick=async()=>{if(deferred){deferred.prompt();
  if(c&&c.outcome==='accepted')$('install').classList.remove('show');}
  else $('install').classList.remove('show');};
 addEventListener('appinstalled',()=>$('install').classList.remove('show'));
-// Offline shell
 if('serviceWorker' in navigator&&(location.protocol==='http:'||location.protocol==='https:'))
  navigator.serviceWorker.register('sw.js').catch(()=>{});
 refresh();

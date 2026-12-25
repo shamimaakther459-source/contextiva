@@ -5,7 +5,7 @@
 <nav class="glass"><a class="logo" href="index.html"><svg viewBox="0 0 64 64"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#397BFF"/><stop offset="1" stop-color="#397BFF"/></linearGradient></defs><rect width="64" height="64" rx="16" fill="url(#g)"/><path d="M19 45V19h22v6H26v4h12v6H26v4h15v6z" fill="white"/><circle cx="47" cy="44" r="4" fill="white" opacity=".9"/></svg>Contextiva</a><button class="menu-btn" type="button" aria-label="Open menu" aria-expanded="false" onclick="var l=this.parentElement.querySelector('.links');var o=l.classList.toggle('open');this.setAttribute('aria-expanded',o)">☰ Menu</button><div class="links"><a href="index.html#features">Features</a><a href="docs.html">Docs</a><a href="pricing.html">Pricing</a><a href="dashboard.html" class=on>Dashboard</a><a href="login.html">Log in</a></div>
 <a class="btn primary" style="padding:10px 20px" href="signup.html">Start free</a></nav>
 <main><h1 style="text-align:left;margin-bottom:6px">Dashboard</h1>
-<p style="color:#9FB0C9;margin:0">Add memories and search them like your AI would. Connects to your local Contextiva at <code>127.0.0.1:8765</code>; if it is offline, demo mode keeps memories in this page.</p>
+<p style="color:#9FB0C9;margin:0">Add memories and search them like your AI would. Connects to your local Contextiva at <code>127.0.0.1:8765</code>; if it is offline, demo mode keeps memories in this browser, shared with the homepage and app.</p>
 <div class="stats">
 <div class="stat glass"><div class="n" id="st-count">0</div><div class="l">Memories</div></div>
 <div class="stat glass"><div class="n" id="st-search">0</div><div class="l">Searches</div></div>
@@ -15,73 +15,85 @@
 <div class="panel glass"><h2>➕ Add a memory</h2><p class="hint">Teach your AI one fact. Try: “Rina runs a saree shop in Dhaka” or “আমার মা লাল শাড়ি পছন্দ করেন”.</p>
 <label for="add-text">Memory</label><textarea id="add-text" rows="3" placeholder="What should your AI remember?"></textarea>
 <button class="btn primary" id="add-btn" style="margin-top:16px;width:100%">Save memory</button>
-<div class="msg" id="add-msg"></div><button class="btn ghost glass" id="export-btn" style="margin-top:14px;width:100%">⬇ Export my memory (JSON)</button><div id="mem-list"></div></div>
+<div class="msg" id="add-msg"></div><button class="btn ghost glass" id="export-btn" style="margin-top:14px;width:100%">⬇ Export my memory (JSON)</button><button class="btn ghost glass" id="copypack-btn" style="margin-top:10px;width:100%">📋 Copy context pack</button><div id="mem-list"></div></div>
 <div class="panel glass"><h2>🔍 Search memory</h2><p class="hint">Ask in your own words — hybrid keyword + meaning search, Bangla included.</p>
 <label for="q">Question</label><input id="q" placeholder="what shop does Rina run?">
 <button class="btn primary" id="search-btn" style="margin-top:16px;width:100%">Search</button>
 <div id="results"></div></div>
 </div>
+<script src="contextiva-memory.js"></script>
 <script>
-// API base: same origin when served over http(s) (hosted or local server),
-// else the local dev server. Health must identify as Contextiva, so a static
-// host's SPA fallback (200 HTML) can never be mistaken for the API.
+// Shared localStorage store (same as index + app); real API when served with it.
 const ORIGIN=(location.protocol==='http:'||location.protocol==='https:')?location.origin:'http://127.0.0.1:8765';
-let demoUser=null;try{demoUser=JSON.parse((localStorage.getItem('contextiva_demo_user')||localStorage.getItem('evermind_demo_user'))||'null')}catch(e){}
-// Per-user namespace so one demo user's memories never mix with another's.
-function nsFor(u){if(!u||!u.email)return 'user-1';let h=0;for(const c of u.email)h=(h*31+c.charCodeAt(0))>>>0;
- return 'user-'+u.email.split('@')[0].toLowerCase().replace(/[^a-z0-9]+/g,'-').slice(0,24)+'-'+h.toString(36)}
-const NS=nsFor(demoUser);
+const $=id=>document.getElementById(id),CS=window.ContextivaStore,esc=CS.esc,NS=CS.NS;
 const API=ORIGIN+'/v1/namespaces/'+encodeURIComponent(NS);
-let demo=[],searches=0,online=false;
-const $=id=>document.getElementById(id);
+let items=CS.ensure(),searches=0,online=false;
 $('st-ns').textContent=NS;
-function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+const clearSearch=()=>{$('results').innerHTML=''};
 async function ping(){try{const r=await fetch(ORIGIN+'/health');const d=r.ok?await r.json().catch(()=>null):null;
  online=!!(d&&d.service==='Contextiva')}catch(e){online=false}
  $('st-mode').textContent=online?'Local API':'Demo';}
-let memItems=[]; // {id,content}
-function renderList(items){memItems=items;$('st-count').textContent=items.length;
- $('mem-list').innerHTML=items.slice().reverse().map(m=>'<div class="mem"><button class="del" data-del="'+esc(m.id||'')+'" aria-label="Delete memory">Delete</button><b>MEMORY</b><p>'+esc(m.content)+'</p></div>').join('')
-  ||'<div class="mem"><p>No memories yet — add your first one above.</p></div>';
- document.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>delMem(b.dataset.del));}
+function renderList(){$('st-count').textContent=items.length;
+ CS.renderList($('mem-list'),items,{onDelete:delMem,onCorrect:correctMem},'No memories yet — add your first one above.');}
 async function refresh(){await ping();
  if(online){try{const r=await fetch(API+'/memories');if(!r.ok)throw 0;const d=await r.json();
-  renderList((d.results||[]).map(x=>({id:x.id,content:x.content})));return}catch(e){online=false;$('st-mode').textContent='Demo'}}
- renderList(demo.map((t,i)=>({id:'demo-'+i,content:t})));}
-async function delMem(id){const m=$('add-msg');
- if(online&&id&&!id.startsWith('demo-')){try{const r=await fetch(API+'/memories/'+encodeURIComponent(id),{method:'DELETE'});
-  if(!r.ok)throw 0;m.className='msg ok';m.textContent='Memory deleted.'}catch(e){m.className='msg err';m.textContent='Could not delete — API error. Try again.'}}
- else{demo=demo.filter((_,i)=>'demo-'+i!==id);m.className='msg ok';m.textContent='Memory deleted (demo mode).'}
- refresh();}
-$('add-btn').onclick=async()=>{const t=$('add-text').value.trim();const m=$('add-msg');
- if(!t){m.className='msg err';m.textContent='Type a memory first — e.g. “Rina runs a saree shop in Dhaka”.';$('add-text').focus();return}
+  items=(d.results||[]).map(x=>({id:String(x.id),content:x.content}));CS.save(items);renderList();return}catch(e){online=false;$('st-mode').textContent='Demo';items=CS.ensure()}}
+ renderList();}
+async function delMem(id){const m=items.find(x=>x.id===id);if(!m)return;
+ if(!confirm('Delete this memory?\n\n“'+m.content+'”'))return;
+ clearSearch();const msg=$('add-msg');
+ if(online&&!id.startsWith('local-')&&!id.startsWith('example-')){
+  try{const r=await fetch(API+'/memories/'+encodeURIComponent(id),{method:'DELETE'});if(!r.ok)throw 0;
+   const removed=CS.remove(items,id);renderList();
+   CS.showMsg(msg,'ok','Memory deleted.',async()=>{try{await fetch(API+'/memories',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({content:m.content})})}catch(e){}
+    CS.restore(items,removed);renderList();CS.showMsg(msg,'ok','Restored ✓ — memory is back.');});return;
+  }catch(e){CS.showMsg(msg,'err','Could not delete — API error. Memory kept.');return}}
+ const removed=CS.remove(items,id);renderList();
+ CS.showMsg(msg,'ok','Memory deleted.',()=>{CS.restore(items,removed);renderList();CS.showMsg(msg,'ok','Restored ✓ — memory is back.');});}
+async function correctMem(id,text){clearSearch();const msg=$('add-msg');
+ if(online&&!id.startsWith('local-')&&!id.startsWith('example-')){
+  if(CS.isSecret(text)){CS.showMsg(msg,'err','That looks like a password or secret — not saved. Old memory kept.');return}
+  try{const r=await fetch(API+'/memories/'+encodeURIComponent(id),{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({content:text})});
+   if(!r.ok)throw 0;await refresh();CS.showMsg(msg,'ok','Corrected ✓ — old version replaced.');return;
+  }catch(e){CS.showMsg(msg,'err','Could not correct — API error. Old memory kept.');return}}
+ const r=CS.correct(items,id,text);
+ if(r.error){CS.showMsg(msg,'err',r.error);return}
+ renderList();CS.showMsg(msg,'ok','Corrected ✓ — old version replaced. Every AI now recalls the new one.');}
+$('add-btn').onclick=async()=>{const t=$('add-text').value.trim(),m=$('add-msg');
+ if(!t){CS.showMsg(m,'err','Type a memory first — e.g. “Rina runs a saree shop in Dhaka”.');$('add-text').focus();return}
+ if(CS.isSecret(t)){CS.showMsg(m,'err','That looks like a password or secret — Contextiva will not save it.');return}
+ if(items.some(x=>x.content.trim().toLowerCase()===t.toLowerCase())){CS.showMsg(m,'err','Already saved — duplicate blocked.');return}
+ clearSearch();
  if(online){try{const r=await fetch(API+'/memories',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({content:t})});
-  const d=await r.json().catch(()=>({}));
-  if(!r.ok)throw new Error(d.error||('HTTP '+r.status));
-  m.className='msg ok';
-  m.textContent='Saved to Contextiva.'+((d.contradictions&&d.contradictions.length)?' ⚠ Contradiction flagged — check the conflicting fact.':'');
- }catch(e){if(e instanceof TypeError){online=false;demo.push(t);m.className='msg ok';m.textContent='API offline — saved in demo mode.'}
-  else{m.className='msg err';m.textContent='Not saved: '+e.message;return}}}
- else{demo.push(t);m.className='msg ok';m.textContent='Saved in demo mode. Run python3 app.py for the real local API.'}
+  const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||('HTTP '+r.status));
+  CS.showMsg(m,'ok','Saved ✓ to Contextiva.'+((d.contradictions&&d.contradictions.length)?' ⚠ Contradiction flagged — correct the old fact below.':''));
+ }catch(e){if(e instanceof TypeError){online=false;$('st-mode').textContent='Demo';
+   const r=CS.add(items,t);CS.showMsg(m,r.error?'err':'ok',r.error||'API offline — saved ✓ in this browser.')}
+  else{CS.showMsg(m,'err','Not saved: '+e.message);return}}}
+ else{const r=CS.add(items,t);
+  CS.showMsg(m,r.error?'err':'ok',r.error||'Saved ✓ in this browser — shared with the homepage + app, still here after reload.');}
  $('add-text').value='';await refresh();};
-$('search-btn').onclick=async()=>{const q=$('q').value.trim();
+$('search-btn').onclick=async()=>{const q=$('q').value.trim();clearSearch();
  if(!q){$('results').innerHTML='<div class="mem"><p>Type a question first — e.g. “what shop does Rina run?”</p></div>';$('q').focus();return}
  searches++;$('st-search').textContent=searches;
  let hits=null;
  if(online){try{const r=await fetch(API+'/search',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({query:q,limit:5})});
   if(!r.ok)throw 0;const d=await r.json();hits=(d.results||[]).map(x=>({t:x.content,s:x.score}));}catch(e){online=false;$('st-mode').textContent='Demo'}}
- if(hits===null){const words=q.toLowerCase().split(/[^\p{L}\p{M}\p{N}]+/u).filter(w=>w.length>=2);
-  hits=demo.map(t=>({t,s:words.filter(w=>t.toLowerCase().includes(w)).length})).filter(h=>h.s>0).sort((a,b)=>b.s-a.s);}
+ if(hits===null)hits=CS.search(items,q);
  $('results').innerHTML=hits.length?hits.map(h=>'<div class="mem"><b>'+(Number.isFinite(h.s)?'SCORE '+Number(h.s).toFixed(2):'MATCH')+'</b><p>'+esc(h.t)+'</p></div>').join('')
   :'<div class="mem"><p>No memory matched yet — add one on the left, then ask again.</p></div>';};
-$('export-btn').onclick=async()=>{let data;
- if(online){try{const r=await fetch(API+'/export');if(!r.ok)throw 0;data=await r.json()}catch(e){data=null}}
- if(!data)data={format:'contextiva.portable.v1',namespace:NS,memories:demo.map(content=>({content}))};
+$('q').addEventListener('input',clearSearch); // typing clears stale results
+$('export-btn').onclick=async()=>{let data=null;
+ if(online){try{const r=await fetch(API+'/export');if(r.ok)data=await r.json()}catch(e){}}
+ if(!data)data={format:'contextiva.portable.v1',namespace:NS,memories:items.filter(m=>!m.example).map(m=>({content:m.content}))};
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));
  a.download='contextiva-memory-export.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
- const m=$('add-msg');m.className='msg ok';m.textContent='Memory exported as open JSON — no lock-in.';};
+ CS.showMsg($('add-msg'),'ok','Memory exported as open JSON — no lock-in.');};
+$('copypack-btn').onclick=()=>CS.copyPack(items,$('add-msg'));
 $('q').addEventListener('keydown',e=>{if(e.key==='Enter')$('search-btn').click()});
 $('add-text').addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey))$('add-btn').click()});
+addEventListener('storage',e=>{if(e.key===CS.KEY&&!online){items=CS.ensure();renderList();clearSearch()}});
+let demoUser=null;try{demoUser=JSON.parse((localStorage.getItem('contextiva_demo_user')||localStorage.getItem('evermind_demo_user'))||'null')}catch(e){}
 if(demoUser&&demoUser.name)document.querySelector('main p').insertAdjacentHTML('beforeend','<br>Welcome, <b>'+esc(demoUser.name)+'</b> (demo session — no account stored on a server).');
 refresh();
 </script></main>

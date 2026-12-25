@@ -56,3 +56,7 @@ footer{text-align:center;color:#7E8DA6;padding:44px 20px 30px;font-size:14.5px;l
 .mem .del{float:right;background:transparent;border:1px solid rgba(248,113,113,.5);color:#FCA5A5;border-radius:8px;padding:3px 10px;cursor:pointer;font:600 12px inherit}
 
 
+.mem-actions{float:right;display:flex;gap:6px}
+.mem .edit{background:transparent;border:1px solid rgba(91,147,255,.55);color:#7AA8FF;border-radius:8px;padding:3px 10px;cursor:pointer;font:600 12px inherit;min-height:28px}
+.mem-edit{clear:both;margin-top:10px}.mem-edit textarea{width:100%;padding:11px 13px;border-radius:11px;border:1px solid rgba(57,123,255,.3);background:rgba(9,11,16,.85);color:#EEF3FF;font:inherit}
+.undo-btn{background:transparent;border:1px solid rgba(91,147,255,.6);color:#7AA8FF;border-radius:8px;padding:3px 12px;cursor:pointer;font:700 13px inherit}

@@ -1,10 +1,10 @@
-// Evermind service worker: offline app shell, network-first for pages,
+// Contextiva service worker: offline app shell, network-first for pages,
 // cache-first for static assets. API calls (/v1/, /health) are never cached —
 // memories must never be served stale or leak into a shared cache.
-const CACHE = 'evermind-v1';
+const CACHE = 'contextiva-v2';
 const SHELL = [
   'app.html', 'index.html', 'dashboard.html', 'login.html', 'signup.html',
-  'pricing.html', 'docs.html', 'style.css', 'manifest.webmanifest',
+  'pricing.html', 'docs.html', 'style.css','contextiva-memory.js', 'manifest.webmanifest',
   'icon-192.png', 'icon-512.png', 'icon-maskable-512.png'
 ];
 self.addEventListener('install', e => {

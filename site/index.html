@@ -68,6 +68,7 @@ footer{text-align:center;color:#7E8DA6;padding:44px 20px 30px;font-size:14.5px;l
 .hero .demonote{color:#7E8DA6;font-size:13px;max-width:none;margin:14px 2px 0;line-height:1.6}
 .copybtn{margin-left:auto;padding:6px 14px;border-radius:9px;border:1px solid rgba(255,255,255,.25);background:rgba(21,26,35,.68);color:#E6EEF5;font:600 13px Inter,system-ui;cursor:pointer}
 .copybtn:hover{background:rgba(255,255,255,.15)}
+.mem{border-radius:16px;padding:14px 16px;margin-top:10px;background:rgba(28,35,48,.75);border:1px solid rgba(57,123,255,.13);text-align:left}.mem b{color:#5B93FF;font-size:12px}.mem p{margin:5px 0 0;color:#EEF3FF;line-height:1.55}.mem-actions{float:right;display:flex;gap:6px}.mem .edit{background:transparent;border:1px solid rgba(91,147,255,.55);color:#7AA8FF;border-radius:8px;padding:3px 10px;cursor:pointer;font:600 12px inherit;min-height:28px}.mem .del{background:transparent;border:1px solid rgba(248,113,113,.5);color:#FCA5A5;border-radius:8px;padding:3px 10px;cursor:pointer;font:600 12px inherit;min-height:28px}.mem-edit{clear:both;margin-top:10px}.mem-edit textarea{width:100%;padding:11px 13px;border-radius:11px;border:1px solid rgba(57,123,255,.3);background:rgba(9,11,16,.85);color:#EEF3FF;font:inherit}.msg{border-radius:13px;padding:12px 15px;margin-top:12px;font-size:14px;display:none;line-height:1.55;text-align:left}.msg.ok{display:block;background:rgba(91,147,255,.13);border:1px solid rgba(91,147,255,.45)}.msg.err{display:block;background:rgba(248,113,113,.14);border:1px solid rgba(248,113,113,.5)}.undo-btn{background:transparent;border:1px solid rgba(91,147,255,.6);color:#7AA8FF;border-radius:8px;padding:3px 12px;cursor:pointer;font:700 13px inherit}
 a:focus-visible,button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid #397BFF;outline-offset:2px}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.reveal{opacity:1;transform:none}}
 .ai-ico{width:18px;height:18px;flex:none;display:inline-flex}.ai-ico svg{width:100%;height:100%;display:block}.logorow>span,.models button{display:inline-flex;align-items:center;gap:7px}.logorow .ai-ico{padding:0}
@@ -91,7 +92,8 @@ a:focus-visible,button:focus-visible,input:focus-visible,summary:focus-visible{o
 <div class="chat" id="chat" aria-live="polite"></div>
 <form class="demoform" id="demoform"><input id="demoin" maxlength="140" placeholder="Teach it: “My shop sells sarees in Dhaka” — then switch model and ask" aria-label="Memory or question">
 <button class="btn primary" type="submit" id="demobtn">Save memory</button></form>
-<p class="demonote">Runs 100% in your browser — nothing is sent anywhere. Same save → switch → recall flow as the real API. <button class="copybtn" id="askbtn" type="button">Ask: what do you remember?</button></p>
+<p class="demonote">Runs 100% in your browser — nothing is sent anywhere. Same save → switch → recall flow as the real API. <button class="copybtn" id="askbtn" type="button">Ask: what do you remember?</button> <button class="copybtn" id="copypack" type="button">📋 Copy context pack</button></p>
+<div class="msg" id="demomsg" role="status"></div><div id="demolist"></div>
 </div></div></header>
 
 <div class="logos reveal">Works alongside the stack you already use via API/MCP — not a customer list, an integration-ready list
@@ -157,32 +159,47 @@ curl -X POST http://127.0.0.1:8765/v1/namespaces/user-1/search \
 <a class="btn primary" href="#code">Run Contextiva free →</a></div>
 </main>
 <footer>Contextiva — permanent memory for AI, worldwide.<br>Credits: <strong style="color:#E6EEF5">Wakthi Anam Sakin</strong> — UI/UX design, frontend, backend, coder.<br>Admin: <strong style="color:#E6EEF5">Shamima Akther</strong><br><span style="font-size:13px">Prototype v0.3 · Hosted cloud &amp; billing coming after validation</span></footer>
+<script src="contextiva-memory.js"></script>
 <script>
 const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)e.target.classList.add('in')}),{threshold:.05,rootMargin:'0px 0px 120px 0px'});
 document.querySelectorAll('.reveal').forEach(el=>io.observe(el));setTimeout(()=>document.querySelectorAll('.reveal').forEach(el=>el.classList.add('in')),2500);
 
 const chat=document.getElementById('chat'),form=document.getElementById('demoform'),inp=document.getElementById('demoin');
-let model='ChatGPT',memories=['Rina runs a saree shop in Dhaka','আমার মা লাল শাড়ি পছন্দ করেন'];
+const CS=window.ContextivaStore,demomsg=document.getElementById('demomsg');
+let model='ChatGPT',memories=CS.ensure();
 function bubble(t,cls){const d=document.createElement('div');d.className='bubble '+(cls||'');d.textContent=t;chat.appendChild(d);chat.scrollTop=chat.scrollHeight}
-bubble('Hi, I’m '+model+'. I already remember '+memories.length+' things about you — via Contextiva.');
-bubble('✓ memory loaded: “'+memories[0]+'”','sys');
+function renderDemo(){CS.renderList(document.getElementById('demolist'),memories,{onDelete:delDemo,onCorrect:correctDemo},'No memories yet — teach it one above.')}
+function delDemo(id){const m=memories.find(x=>x.id===id);if(!m)return;
+ if(!confirm('Delete this memory?\n\n“'+m.content+'”'))return;
+ const removed=CS.remove(memories,id);renderDemo();
+ CS.showMsg(demomsg,'ok','Memory deleted.',()=>{CS.restore(memories,removed);renderDemo();CS.showMsg(demomsg,'ok','Restored ✓ — memory is back.');});}
+function correctDemo(id,text){const r=CS.correct(memories,id,text);
+ if(r.error){CS.showMsg(demomsg,'err',r.error);return}
+ renderDemo();CS.showMsg(demomsg,'ok','Corrected ✓ — old version replaced. Every model now recalls the new one.');}
+bubble('Hi, I’m '+model+'. I already remember '+memories.length+' thing'+(memories.length===1?'':'s')+' about you — via Contextiva.');
+if(memories[0])bubble('✓ memory loaded: “'+memories[0].content+'”','sys');
+renderDemo();
+addEventListener('storage',e=>{if(e.key===CS.KEY){memories=CS.ensure();renderDemo()}});
 document.querySelectorAll('.models button').forEach(b=>b.onclick=()=>{
  document.querySelectorAll('.models button').forEach(x=>x.classList.remove('on'));b.classList.add('on');
  if(b.dataset.model===model)return;model=b.dataset.model;
  bubble('— switched to '+model+' —','sys');
- bubble('Hi, I’m '+model+'. New model, same memory: '+memories.map(m=>'“'+m+'”').join(' · '));
-});
+ bubble('Hi, I’m '+model+'. New model, same memory: '+(memories.length?memories.map(m=>'“'+m.content+'”').join(' · '):'nothing saved yet.'));});
+inp.addEventListener('input',()=>{demomsg.className='msg';demomsg.textContent=''}); // typing clears stale feedback
 form.onsubmit=e=>{e.preventDefault();const v=inp.value.trim();if(!v)return;
  if(/\?$/.test(v)||/^(what|who|where|when|কি|কী)/i.test(v)){
    bubble(v,'me');
-   const stop=new Set(['what','who','where','when','which','your','you','remember','about','does','have','কি','কী']);
-   const words=v.toLowerCase().replace(/[^a-z\u0980-\u09FF ]/g,'').split(' ').filter(w=>w.length>2&&!stop.has(w));
-   const hit=words.length?memories.find(m=>words.some(w=>m.toLowerCase().includes(w))):null;
-   bubble(hit?('From memory: “'+hit+'”'):'I don’t have that in memory yet — teach me first, then ask again.');
- }else{memories.push(v);bubble(v,'me');bubble('✓ saved to Contextiva — every model can recall this now','sys');}
+   const hits=CS.search(memories,v.replace(/^(what|who|where|when|which)\b/i,''));
+   bubble(hits.length?('From memory: “'+hits[0].t+'”'):'I don’t have that in memory yet — teach me first, then ask again.');
+ }else{const r=CS.add(memories,v);
+   if(r.error){CS.showMsg(demomsg,'err',r.error);return}
+   bubble(v,'me');bubble('✓ saved to Contextiva — every model can recall this now','sys');
+   CS.showMsg(demomsg,'ok','Saved ✓ — kept in this browser and shared with the app + dashboard. Switch model and ask.');
+   renderDemo();}
  inp.value='';};
 document.getElementById('askbtn').onclick=()=>{bubble('What do you remember about me?','me');
- bubble(memories.length?('From memory: '+memories.map(m=>'“'+m+'”').join(' · ')):'Nothing yet — teach me something.');};
+ bubble(memories.length?('From memory: '+memories.map(m=>'“'+m.content+'”').join(' · ')):'Nothing yet — teach me something.');};
+document.getElementById('copypack').onclick=()=>CS.copyPack(memories,demomsg);
 document.getElementById('waitform').onsubmit=async e=>{e.preventDefault();const email=document.getElementById('waitemail').value.trim(),tool=document.getElementById('waittool').value,msg=document.getElementById('waitmsg');msg.textContent='Joining…';try{const r=await fetch('/api/waitlist',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,tool,source:'site'})});if(!r.ok)throw 0;msg.textContent='✓ You are on the list for '+tool+'. Next: try the demo app.';}catch(err){msg.textContent='Hosted waitlist is not reachable from this page yet — your email was NOT saved. Star the GitHub repo to follow launch, or try the demo now.';}};
 const cc=document.getElementById('copycode');
 if(cc)cc.onclick=async()=>{try{await navigator.clipboard.writeText(document.querySelector('#code pre').innerText);cc.textContent='Copied ✓'}catch(e){cc.textContent='Select + copy'}setTimeout(()=>cc.textContent='Copy',2000)};
