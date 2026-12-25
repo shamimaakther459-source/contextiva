@@ -1,7 +1,7 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Evermind App — One memory. Every AI.</title>
-<meta name="description" content="Evermind mobile app: save a memory once, recall it in any AI. Works offline, no lock-in.">
+<title>Contextiva App — One memory. Every AI.</title>
+<meta name="description" content="Contextiva mobile app: save a memory once, recall it in any AI. Works offline, no lock-in.">
 <meta name="theme-color" content="#090B10">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
@@ -9,7 +9,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Evermind">
+<meta name="apple-mobile-web-app-title" content="Contextiva">
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{margin:0;font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;color:#EEF3FF;background:#090B10;min-height:100dvh;
@@ -49,15 +49,15 @@ nav.tabs a{flex:1;text-align:center;color:#C9D5EA;text-decoration:none;font-weig
 nav.tabs a.on{background:rgba(57,123,255,.20);color:#EEF3FF}
 section{display:none}section.on{display:block}
 </style></head><body>
-<header class="glass"><img src="icon-192.png" alt="Evermind logo">
-<div><div class="t">Evermind</div><div class="s">One memory. Every AI.</div></div>
+<header class="glass"><img src="icon-192.png" alt="Contextiva logo">
+<div><div class="t">Contextiva</div><div class="s">One memory. Every AI.</div></div>
 <span class="mode" id="mode">Offline-ready</span></header>
 <main>
 <h1>Your AI memory, in your pocket</h1>
 <p class="sub">Save once — recall in ChatGPT, Claude, Gemini, Grok, DeepSeek, Copilot, Perplexity, Muse AI. Memories stay on this phone until you export them. No lock-in.</p>
 
-<div class="panel glass" id="install"><h2>📲 Install Evermind</h2>
-<p class="hint" id="install-hint">Add Evermind to your home screen — it opens like a real app and works offline.</p>
+<div class="panel glass" id="install"><h2>📲 Install Contextiva</h2>
+<p class="hint" id="install-hint">Add Contextiva to your home screen — it opens like a real app and works offline.</p>
 <button class="btn primary" id="install-btn">Install app</button></div>
 
 <section id="tab-add" class="on">
@@ -85,23 +85,24 @@ section{display:none}section.on{display:block}
 <div id="mem-list"></div></div>
 </section>
 
-<footer>Evermind — permanent memory for AI, worldwide.<br>
+<footer>Contextiva — permanent memory for AI, worldwide.<br>
 Credits: <strong style="color:#E6EEF5">Wakthi Anam Sakin</strong> — UI/UX design, frontend, backend, coder.</footer>
 </main>
-<nav class="tabs glass" aria-label="Evermind app">
+<nav class="tabs glass" aria-label="Contextiva app">
 <a href="#add" data-tab="add" class="on">➕ Add</a>
 <a href="#search" data-tab="search">🔍 Search</a>
 <a href="#list" data-tab="list">🧠 Memories</a>
 </nav>
 <script>
-// Evermind PWA: on-phone memory first (localStorage, survives reload/close),
+// Contextiva PWA: on-phone memory first (localStorage, survives reload/close),
 // real API when the same origin serves it. Demo login only — never a password.
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-let demoUser=null;try{demoUser=JSON.parse(localStorage.getItem('evermind_demo_user')||'null')}catch(e){}
+let demoUser=null;try{demoUser=JSON.parse((localStorage.getItem('contextiva_demo_user')||localStorage.getItem('evermind_demo_user'))||'null')}catch(e){}
 function nsFor(u){if(!u||!u.email)return 'user-1';let h=0;for(const c of u.email)h=(h*31+c.charCodeAt(0))>>>0;
  return 'user-'+u.email.split('@')[0].toLowerCase().replace(/[^a-z0-9]+/g,'-').slice(0,24)+'-'+h.toString(36)}
-const NS=nsFor(demoUser), KEY='evermind_memories_'+NS;
+const NS=nsFor(demoUser), KEY='contextiva_memories_'+NS;
+try{if(!localStorage.getItem(KEY)&&localStorage.getItem('evermind_memories_'+NS))localStorage.setItem(KEY,localStorage.getItem('evermind_memories_'+NS))}catch(e){} // legacy migration
 const ORIGIN=(location.protocol==='http:'||location.protocol==='https:')?location.origin:null;
 const API=ORIGIN?ORIGIN+'/v1/namespaces/'+encodeURIComponent(NS):null;
 let online=false, items=[];
@@ -109,7 +110,7 @@ try{items=JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){items=[]}
 const persist=()=>{try{localStorage.setItem(KEY,JSON.stringify(items))}catch(e){}};
 async function ping(){if(!API)return false;
  try{const r=await fetch(ORIGIN+'/health');const d=r.ok?await r.json().catch(()=>null):null;
-  online=!!(d&&d.service==='Evermind')}catch(e){online=false}
+  online=!!(d&&d.service==='Contextiva')}catch(e){online=false}
  $('mode').textContent=online?'Local API':'On-phone';return online}
 function render(){$('count').textContent=items.length+(items.length===1?' memory':' memories');
  $('mem-list').innerHTML=items.slice().reverse().map(m=>
@@ -128,7 +129,7 @@ $('add-btn').onclick=async()=>{const t=$('add-text').value.trim(),m=$('add-msg')
  if(!t){m.className='msg err';m.textContent='Type a memory first — e.g. “Rina runs a saree shop in Dhaka”.';$('add-text').focus();return}
  if(online){try{const r=await fetch(API+'/memories',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({content:t})});
   const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||('HTTP '+r.status));
-  m.className='msg ok';m.textContent='Saved to Evermind.'+((d.contradictions&&d.contradictions.length)?' ⚠ Contradiction flagged — check the conflicting fact.':'');
+  m.className='msg ok';m.textContent='Saved to Contextiva.'+((d.contradictions&&d.contradictions.length)?' ⚠ Contradiction flagged — check the conflicting fact.':'');
  }catch(e){online=false;$('mode').textContent='On-phone';
   items.push({id:'local-'+Date.now(),content:t});persist();
   m.className='msg ok';m.textContent='API offline — saved on this phone.'}}
@@ -147,9 +148,9 @@ $('search-btn').onclick=async()=>{const q=$('q').value.trim();
   :'<div class="mem"><p>I don’t have that in memory yet — add it in the Add tab, then ask again.</p></div>';};
 $('export-btn').onclick=async()=>{let data=null;
  if(online){try{const r=await fetch(API+'/export');if(r.ok)data=await r.json()}catch(e){}}
- if(!data)data={format:'evermind.portable.v1',namespace:NS,memories:items.map(m=>({content:m.content}))};
+ if(!data)data={format:'contextiva.portable.v1',namespace:NS,memories:items.map(m=>({content:m.content}))};
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));
- a.download='evermind-memory-export.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+ a.download='contextiva-memory-export.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
  const m=$('add-msg');m.className='msg ok';m.textContent='Memory exported as open JSON — no lock-in.';};
 $('q').addEventListener('keydown',e=>{if(e.key==='Enter')$('search-btn').click()});
 // Tabs (hash-routed, thumb-friendly)
@@ -163,7 +164,7 @@ addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;$('inst
 const isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent);
 const installed=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
 if(isIOS&&!installed){$('install').classList.add('show');
- $('install-hint').textContent='On iPhone: tap Share, then “Add to Home Screen”. Evermind then opens like a real app and works offline.';
+ $('install-hint').textContent='On iPhone: tap Share, then “Add to Home Screen”. Contextiva then opens like a real app and works offline.';
  $('install-btn').textContent='Got it';}
 $('install-btn').onclick=async()=>{if(deferred){deferred.prompt();
  const c=await deferred.userChoice.catch(()=>null);deferred=null;

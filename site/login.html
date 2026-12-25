@@ -1,23 +1,23 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Log in — Evermind</title><link rel="stylesheet" href="style.css">
+<title>Log in — Contextiva</title><link rel="stylesheet" href="style.css">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23397BFF'/%3E%3Cpath d='M20 44V20h18v6H27v4h9v6h-9v8z' fill='white'/%3E%3C/svg%3E"><meta name="theme-color" content="#090B10"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><script>if("serviceWorker" in navigator&&(location.protocol==="http:"||location.protocol==="https:"))addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))</script></head><body>
 <div class="bg"></div><div class="orb a"></div><div class="orb b"></div>
-<nav class="glass"><a class="logo" href="index.html"><svg viewBox="0 0 64 64"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#397BFF"/><stop offset="1" stop-color="#397BFF"/></linearGradient></defs><rect width="64" height="64" rx="16" fill="url(#g)"/><path d="M19 45V19h22v6H26v4h12v6H26v4h15v6z" fill="white"/><circle cx="47" cy="44" r="4" fill="white" opacity=".9"/></svg>Evermind</a><button class="menu-btn" type="button" aria-label="Open menu" aria-expanded="false" onclick="var l=this.parentElement.querySelector('.links');var o=l.classList.toggle('open');this.setAttribute('aria-expanded',o)">☰ Menu</button><div class="links"><a href="index.html#features">Features</a><a href="docs.html">Docs</a><a href="pricing.html">Pricing</a><a href="dashboard.html">Dashboard</a><a href="login.html" class=on>Log in</a></div>
+<nav class="glass"><a class="logo" href="index.html"><svg viewBox="0 0 64 64"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#397BFF"/><stop offset="1" stop-color="#397BFF"/></linearGradient></defs><rect width="64" height="64" rx="16" fill="url(#g)"/><path d="M19 45V19h22v6H26v4h12v6H26v4h15v6z" fill="white"/><circle cx="47" cy="44" r="4" fill="white" opacity=".9"/></svg>Contextiva</a><button class="menu-btn" type="button" aria-label="Open menu" aria-expanded="false" onclick="var l=this.parentElement.querySelector('.links');var o=l.classList.toggle('open');this.setAttribute('aria-expanded',o)">☰ Menu</button><div class="links"><a href="index.html#features">Features</a><a href="docs.html">Docs</a><a href="pricing.html">Pricing</a><a href="dashboard.html">Dashboard</a><a href="login.html" class=on>Log in</a></div>
 <a class="btn primary" style="padding:10px 20px" href="signup.html">Start free</a></nav>
 <main><div class="auth glass"><h1>Welcome back</h1><p class="sub">Demo login with your name and Gmail address — no password needed.</p>
 <form id="f"><label for="name">Name</label><input id="name" name="name" required placeholder="Your name" autocomplete="name"><label for="email">Gmail / Email</label><input id="email" name="email" type="email" required placeholder="you@gmail.com" autocomplete="email"><button class="btn primary" type="submit">Continue with Gmail (demo)</button></form>
-<div class="msg" id="m"></div><p class="note">New to Evermind? <a href="signup.html">Create a free account</a><br>Demo login — name + email only. Do NOT enter your Gmail password. Nothing is sent to a server.</p></div>
+<div class="msg" id="m"></div><p class="note">New to Contextiva? <a href="signup.html">Create a free account</a><br>Demo login — name + email only. Do NOT enter your Gmail password. Nothing is sent to a server.</p></div>
 <script>
 document.getElementById('f').addEventListener('submit',e=>{e.preventDefault();
 const name=e.target.elements.name.value.trim();
 const email=e.target.elements.email.value.trim();
 const btn=e.target.querySelector('button[type=submit]');btn.disabled=true;btn.textContent='Opening Dashboard…';
 // Demo session only: name/email in this browser. No password field, nothing sent to a server.
-try{localStorage.setItem('evermind_demo_user',JSON.stringify({name:name||email.split('@')[0],email}))}catch(err){}
+try{localStorage.setItem('contextiva_demo_user',JSON.stringify({name:name||email.split('@')[0],email}))}catch(err){}
 const m=document.getElementById('m');m.className='msg ok';
 m.textContent='Demo session started — opening your Dashboard… (Hosted accounts launch later; no credentials were sent or stored.)';
 setTimeout(()=>{location.href='dashboard.html'},700);
 });
 </script></main>
-<footer>Evermind — permanent memory for AI, worldwide.<br>Credits: <strong style="color:#E6EEF5">Wakthi Anam Sakin</strong> — UI/UX design, frontend, backend, coder.</footer>
+<footer>Contextiva — permanent memory for AI, worldwide.<br>Credits: <strong style="color:#E6EEF5">Wakthi Anam Sakin</strong> — UI/UX design, frontend, backend, coder.</footer>
 </body></html>

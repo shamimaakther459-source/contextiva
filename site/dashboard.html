@@ -1,11 +1,11 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Dashboard — Evermind</title><link rel="stylesheet" href="style.css">
+<title>Dashboard — Contextiva</title><link rel="stylesheet" href="style.css">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23397BFF'/%3E%3Cpath d='M20 44V20h18v6H27v4h9v6h-9v8z' fill='white'/%3E%3C/svg%3E"><meta name="theme-color" content="#090B10"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><script>if("serviceWorker" in navigator&&(location.protocol==="http:"||location.protocol==="https:"))addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))</script></head><body>
 <div class="bg"></div><div class="orb a"></div><div class="orb b"></div>
-<nav class="glass"><a class="logo" href="index.html"><svg viewBox="0 0 64 64"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#397BFF"/><stop offset="1" stop-color="#397BFF"/></linearGradient></defs><rect width="64" height="64" rx="16" fill="url(#g)"/><path d="M19 45V19h22v6H26v4h12v6H26v4h15v6z" fill="white"/><circle cx="47" cy="44" r="4" fill="white" opacity=".9"/></svg>Evermind</a><button class="menu-btn" type="button" aria-label="Open menu" aria-expanded="false" onclick="var l=this.parentElement.querySelector('.links');var o=l.classList.toggle('open');this.setAttribute('aria-expanded',o)">☰ Menu</button><div class="links"><a href="index.html#features">Features</a><a href="docs.html">Docs</a><a href="pricing.html">Pricing</a><a href="dashboard.html" class=on>Dashboard</a><a href="login.html">Log in</a></div>
+<nav class="glass"><a class="logo" href="index.html"><svg viewBox="0 0 64 64"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#397BFF"/><stop offset="1" stop-color="#397BFF"/></linearGradient></defs><rect width="64" height="64" rx="16" fill="url(#g)"/><path d="M19 45V19h22v6H26v4h12v6H26v4h15v6z" fill="white"/><circle cx="47" cy="44" r="4" fill="white" opacity=".9"/></svg>Contextiva</a><button class="menu-btn" type="button" aria-label="Open menu" aria-expanded="false" onclick="var l=this.parentElement.querySelector('.links');var o=l.classList.toggle('open');this.setAttribute('aria-expanded',o)">☰ Menu</button><div class="links"><a href="index.html#features">Features</a><a href="docs.html">Docs</a><a href="pricing.html">Pricing</a><a href="dashboard.html" class=on>Dashboard</a><a href="login.html">Log in</a></div>
 <a class="btn primary" style="padding:10px 20px" href="signup.html">Start free</a></nav>
 <main><h1 style="text-align:left;margin-bottom:6px">Dashboard</h1>
-<p style="color:#9FB0C9;margin:0">Add memories and search them like your AI would. Connects to your local Evermind at <code>127.0.0.1:8765</code>; if it is offline, demo mode keeps memories in this page.</p>
+<p style="color:#9FB0C9;margin:0">Add memories and search them like your AI would. Connects to your local Contextiva at <code>127.0.0.1:8765</code>; if it is offline, demo mode keeps memories in this page.</p>
 <div class="stats">
 <div class="stat glass"><div class="n" id="st-count">0</div><div class="l">Memories</div></div>
 <div class="stat glass"><div class="n" id="st-search">0</div><div class="l">Searches</div></div>
@@ -23,10 +23,10 @@
 </div>
 <script>
 // API base: same origin when served over http(s) (hosted or local server),
-// else the local dev server. Health must identify as Evermind, so a static
+// else the local dev server. Health must identify as Contextiva, so a static
 // host's SPA fallback (200 HTML) can never be mistaken for the API.
 const ORIGIN=(location.protocol==='http:'||location.protocol==='https:')?location.origin:'http://127.0.0.1:8765';
-let demoUser=null;try{demoUser=JSON.parse(localStorage.getItem('evermind_demo_user')||'null')}catch(e){}
+let demoUser=null;try{demoUser=JSON.parse((localStorage.getItem('contextiva_demo_user')||localStorage.getItem('evermind_demo_user'))||'null')}catch(e){}
 // Per-user namespace so one demo user's memories never mix with another's.
 function nsFor(u){if(!u||!u.email)return 'user-1';let h=0;for(const c of u.email)h=(h*31+c.charCodeAt(0))>>>0;
  return 'user-'+u.email.split('@')[0].toLowerCase().replace(/[^a-z0-9]+/g,'-').slice(0,24)+'-'+h.toString(36)}
@@ -37,7 +37,7 @@ const $=id=>document.getElementById(id);
 $('st-ns').textContent=NS;
 function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
 async function ping(){try{const r=await fetch(ORIGIN+'/health');const d=r.ok?await r.json().catch(()=>null):null;
- online=!!(d&&d.service==='Evermind')}catch(e){online=false}
+ online=!!(d&&d.service==='Contextiva')}catch(e){online=false}
  $('st-mode').textContent=online?'Local API':'Demo';}
 let memItems=[]; // {id,content}
 function renderList(items){memItems=items;$('st-count').textContent=items.length;
@@ -59,7 +59,7 @@ $('add-btn').onclick=async()=>{const t=$('add-text').value.trim();const m=$('add
   const d=await r.json().catch(()=>({}));
   if(!r.ok)throw new Error(d.error||('HTTP '+r.status));
   m.className='msg ok';
-  m.textContent='Saved to Evermind.'+((d.contradictions&&d.contradictions.length)?' ⚠ Contradiction flagged — check the conflicting fact.':'');
+  m.textContent='Saved to Contextiva.'+((d.contradictions&&d.contradictions.length)?' ⚠ Contradiction flagged — check the conflicting fact.':'');
  }catch(e){if(e instanceof TypeError){online=false;demo.push(t);m.className='msg ok';m.textContent='API offline — saved in demo mode.'}
   else{m.className='msg err';m.textContent='Not saved: '+e.message;return}}}
  else{demo.push(t);m.className='msg ok';m.textContent='Saved in demo mode. Run python3 app.py for the real local API.'}
@@ -76,14 +76,14 @@ $('search-btn').onclick=async()=>{const q=$('q').value.trim();
   :'<div class="mem"><p>No memory matched yet — add one on the left, then ask again.</p></div>';};
 $('export-btn').onclick=async()=>{let data;
  if(online){try{const r=await fetch(API+'/export');if(!r.ok)throw 0;data=await r.json()}catch(e){data=null}}
- if(!data)data={format:'evermind.portable.v1',namespace:NS,memories:demo.map(content=>({content}))};
+ if(!data)data={format:'contextiva.portable.v1',namespace:NS,memories:demo.map(content=>({content}))};
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));
- a.download='evermind-memory-export.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+ a.download='contextiva-memory-export.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
  const m=$('add-msg');m.className='msg ok';m.textContent='Memory exported as open JSON — no lock-in.';};
 $('q').addEventListener('keydown',e=>{if(e.key==='Enter')$('search-btn').click()});
 $('add-text').addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey))$('add-btn').click()});
 if(demoUser&&demoUser.name)document.querySelector('main p').insertAdjacentHTML('beforeend','<br>Welcome, <b>'+esc(demoUser.name)+'</b> (demo session — no account stored on a server).');
 refresh();
 </script></main>
-<footer>Evermind — permanent memory for AI, worldwide.<br>Credits: <strong style="color:#E6EEF5">Wakthi Anam Sakin</strong> — UI/UX design, frontend, backend, coder.</footer>
+<footer>Contextiva — permanent memory for AI, worldwide.<br>Credits: <strong style="color:#E6EEF5">Wakthi Anam Sakin</strong> — UI/UX design, frontend, backend, coder.</footer>
 </body></html>
