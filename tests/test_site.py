@@ -1,4 +1,4 @@
-"""Regression tests for the Evermind website (normal-user faults, Dec 22 2026).
+"""Regression tests for the Contextiva website (normal-user faults, Dec 22 2026).
 
 Each test pins a fault a normal user actually hit, so it cannot recur:
 fake MOST PICKED claim, demo answering unknown questions with a wrong
@@ -59,19 +59,23 @@ class TestSiteRegressions(unittest.TestCase):
         self.assertIn("Type a memory first", s)
         self.assertIn("Type a question first", s)
         self.assertIn('id="export-btn"', s)
-        self.assertIn("evermind.portable.v1", s)
+        self.assertIn("contextiva.portable.v1", s)
 
     def test_dashboard_api_origin_and_namespace_isolation(self):
         s = read("dashboard.html")
         self.assertIn("location.origin", s)
-        self.assertIn("d.service==='Evermind'", s)  # no SPA-fallback false positive
-        self.assertIn("nsFor(demoUser)", s)
+        self.assertIn("d.service==='Contextiva'", s)  # no SPA-fallback false positive
+        # Namespace isolation lives in the shared store the page loads.
+        self.assertIn('<script src="contextiva-memory.js"></script>', s)
+        self.assertIn("nsFor(demoUser)", read("contextiva-memory.js"))
         self.assertNotIn("namespaces/user-1'", s)
 
     def test_dashboard_bangla_demo_search_unicode_split(self):
         s = read("dashboard.html")
-        self.assertIn(r"[^\p{L}\p{M}\p{N}]+", s)
-        self.assertNotIn(r"split(/\W+/)", s)
+        self.assertIn('<script src="contextiva-memory.js"></script>', s)
+        shared = read("contextiva-memory.js")
+        self.assertIn(r"[^\p{L}\p{M}\p{N}]+", shared)
+        self.assertNotIn(r"split(/\W+/)", s + shared)
 
     def test_css_has_no_stray_style_tag(self):
         self.assertNotIn("</style>", read("style.css"))

@@ -26,7 +26,7 @@ def png_size(path):
 class TestPwa(unittest.TestCase):
     def test_manifest_installable(self):
         m = json.loads(read(SITE, "manifest.webmanifest"))
-        self.assertEqual(m["short_name"], "Evermind")
+        self.assertEqual(m["short_name"], "Contextiva")
         self.assertEqual(m["start_url"], "app.html")
         self.assertEqual(m["display"], "standalone")
         self.assertEqual(m["theme_color"], "#090B10")  # Obsidian Electric Blue bg
@@ -61,10 +61,13 @@ class TestPwa(unittest.TestCase):
 
     def test_app_persists_on_phone_and_no_password(self):
         s = read(SITE, "app.html")
-        self.assertIn("evermind_memories_", s)        # survives reload/close
-        self.assertIn("localStorage.setItem(KEY", s)
-        self.assertIn("evermind.portable.v1", s)      # export, no lock-in
-        self.assertIn(r"[^\p{L}\p{M}\p{N}]+", s)      # Bangla search split
+        # Persistence/search live in the shared store both pages load.
+        self.assertIn('<script src="contextiva-memory.js"></script>', s)
+        shared = read(SITE, "contextiva-memory.js")
+        self.assertIn("contextiva_memories_", shared)   # survives reload/close
+        self.assertIn("localStorage.setItem(KEY", shared)
+        self.assertIn("contextiva.portable.v1", s)      # export, no lock-in
+        self.assertIn(r"[^\p{L}\p{M}\p{N}]+", shared)  # Bangla search split
         self.assertIn("don’t have that in memory yet", s)  # honest unknown
         self.assertNotIn('type="password"', s)
         self.assertIn("Wakthi Anam Sakin", s)

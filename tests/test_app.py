@@ -74,7 +74,7 @@ class TestExtraFeatures(unittest.TestCase):
     def test_export_import_portable(self):
         self.s.add("a","budget is 3000 taka",custom_id="b",created_at=self.t0,importance=0.9)
         self.s.add("a","budget is 5000 taka",custom_id="b",created_at=self.t0+1000,importance=0.9)
-        data=self.s.export("a"); self.assertEqual(data["format"],"evermind.portable.v1")
+        data=self.s.export("a"); self.assertEqual(data["format"],"contextiva.portable.v1")
         tmp2=tempfile.NamedTemporaryFile(suffix=".db",delete=False); tmp2.close()
         try:
             s2=Store(tmp2.name)
