@@ -1,4 +1,4 @@
-"""Evermind local semantic embeddings — $0, stdlib only, no downloads.
+"""Contextiva local semantic embeddings — $0, stdlib only, no downloads.
 
 Honest scope: this is NOT a neural embedding model. It is a deterministic
 concept-vector embedder: tokens + multilingual synonym/concept expansion +

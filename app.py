@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Evermind — original $0 local memory API prototype.
+"""Contextiva — original $0 local memory API prototype.
 
 Stdlib only. Stores memories in SQLite, ranks search with a small
 BM25-style lexical scorer (works for English + Bangla script tokens).
 No external calls, no copied code/brand.
 """
-import json, math, os, re, sqlite3, time, uuid
+import json, math, os, re, sqlite3, time, uuid, hashlib, secrets
 from collections import Counter
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse, unquote
@@ -16,8 +16,12 @@ except ImportError:  # package-style import fallback
     from .embeddings import embed as _embed, cosine as _cosine, stem as _stem
     from .embeddings import concept_of as _concept_of, concepts_in as _concepts_in
 
-DB_PATH = os.environ.get("EVERMIND_DB", os.path.join(os.path.dirname(__file__), "evermind.db"))
-API_KEY = os.environ.get("EVERMIND_API_KEY", "")  # optional; empty = local open
+_here = os.path.dirname(__file__)
+DB_PATH = (os.environ.get("CONTEXTIVA_DB") or os.environ.get("EVERMIND_DB")  # legacy env
+           or (os.path.join(_here, "evermind.db") if os.path.exists(os.path.join(_here, "evermind.db"))
+               and not os.path.exists(os.path.join(_here, "contextiva.db"))
+               else os.path.join(_here, "contextiva.db")))
+API_KEY = os.environ.get("CONTEXTIVA_API_KEY", "")  # optional; empty = local open
 # include combining marks + Bengali block so Bangla words stay whole tokens
 TOKEN_RE = re.compile(r"(?:[^\W_]|[̀-ͯঀ-৿])+", re.UNICODE)
 
@@ -120,6 +124,8 @@ class Store:
         self.db.execute("""CREATE TABLE IF NOT EXISTS blocks(namespace TEXT,label TEXT,content TEXT,limit_chars INTEGER DEFAULT 2000,updated_at REAL,PRIMARY KEY(namespace,label))""")
         self.db.execute("""CREATE TABLE IF NOT EXISTS audit(id INTEGER PRIMARY KEY AUTOINCREMENT,namespace TEXT,action TEXT,detail TEXT,at REAL)""")
         self.db.execute("""CREATE TABLE IF NOT EXISTS feedback(memory_id TEXT,namespace TEXT,score REAL,note TEXT,at REAL)""")
+        self.db.execute("CREATE TABLE IF NOT EXISTS waitlist(email TEXT PRIMARY KEY,tool TEXT,source TEXT,created_at REAL)")
+        self.db.execute("CREATE TABLE IF NOT EXISTS api_keys(key_hash TEXT PRIMARY KEY,namespace TEXT NOT NULL,label TEXT,created_at REAL,revoked_at REAL)")
         self.db.execute("CREATE INDEX IF NOT EXISTS idx_mem_ns ON memories(namespace)")
         self.db.execute("CREATE INDEX IF NOT EXISTS idx_mem_ns_custom ON memories(namespace,custom_id)")
         self.db.execute("CREATE INDEX IF NOT EXISTS idx_ver_ns ON memory_versions(namespace)")
@@ -428,12 +434,12 @@ class Store:
         versions=[dict(r) for r in self.db.execute(
             "SELECT memory_id,custom_id,content,metadata,importance,valid_from,valid_to FROM memory_versions WHERE namespace=? ORDER BY valid_from",(namespace,))]
         for v in versions: v["metadata"]=json.loads(v["metadata"])
-        return {"format":"evermind.portable.v1","exported_at":time.time(),"namespace":namespace,
+        return {"format":"contextiva.portable.v1","exported_at":time.time(),"namespace":namespace,
                 "memories":self.list(namespace,limit=100000),"versions":versions}
 
     def import_data(self, data, namespace=None, mode="merge"):
-        if not isinstance(data,dict) or data.get("format")!="evermind.portable.v1":
-            raise ValueError("unsupported format; expected evermind.portable.v1")
+        if not isinstance(data,dict) or data.get("format") not in ("contextiva.portable.v1","evermind.portable.v1"):  # legacy export
+            raise ValueError("unsupported format; expected contextiva.portable.v1")
         ns=namespace or data.get("namespace")
         if not ns: raise ValueError("namespace required")
         if mode=="replace":
@@ -525,6 +531,23 @@ class Store:
                 "top_terms": [t for t, _ in terms.most_common(15)],
                 "recent": [d["content"][:160] for d in docs[:5]]}
 
+    def join_waitlist(self,email,tool="",source="site"):
+        email=(email or "").strip().lower()
+        if not re.match(r"^[^@\s]+@[^@\s]+\.[^@\s]+$",email): raise ValueError("valid email required")
+        cur=self.db.execute("INSERT OR IGNORE INTO waitlist(email,tool,source,created_at) VALUES(?,?,?,?)",(email,(tool or "")[:80],(source or "site")[:40],time.time()))
+        self._commit(); return {"ok":True,"joined":cur.rowcount>0,"already":cur.rowcount==0}
+    def waitlist_count(self): return self.db.execute("SELECT COUNT(*) FROM waitlist").fetchone()[0]
+    def create_api_key(self,namespace,label=""):
+        raw="ctx_"+secrets.token_urlsafe(32)  # legacy evm_ keys still verify by hash
+        self.db.execute("INSERT INTO api_keys(key_hash,namespace,label,created_at) VALUES(?,?,?,?)",(hashlib.sha256(raw.encode()).hexdigest(),namespace,(label or "")[:80],time.time())); self._commit()
+        return {"api_key":raw,"namespace":namespace,"note":"shown once; store securely"}
+    def namespace_for_key(self,raw):
+        if not raw: return None
+        r=self.db.execute("SELECT namespace FROM api_keys WHERE key_hash=? AND revoked_at IS NULL",(hashlib.sha256(raw.encode()).hexdigest(),)).fetchone()
+        return r[0] if r else None
+    def revoke_api_key(self,raw):
+        cur=self.db.execute("UPDATE api_keys SET revoked_at=? WHERE key_hash=? AND revoked_at IS NULL",(time.time(),hashlib.sha256((raw or "").encode()).hexdigest())); self._commit(); return cur.rowcount>0
+
 STORE = None
 def store():
     global STORE
@@ -582,14 +605,29 @@ class Handler(BaseHTTPRequestHandler):
             self.send_header("Content-Length", "0"); self.end_headers(); return
         if method == "GET" and parts == []:
             if self._send_static("index.html"): return
-            return self._send(200, {"ok": True, "service": "Evermind", "version": "0.3.0",
+            return self._send(200, {"ok": True, "service": "Contextiva", "version": "0.3.0",
                 "try": ["GET /health", "POST /v1/namespaces/user-1/memories", "POST /v1/namespaces/user-1/search"]})
         if method == "GET" and len(parts) == 1 and self._send_static(parts[0]):
             return
         if parts == ["health"]:
-            return self._send(200, {"ok": True, "service": "Evermind", "version": "0.3.0"})
+            return self._send(200, {"ok": True, "service": "Contextiva", "version": "0.3.0"})
+        if parts == ["api","waitlist"] and method == "POST":
+            try:
+                d=self._body()
+                if d.get("website"): return self._send(200,{"ok":True})  # honeypot
+                return self._send(201, store().join_waitlist(d.get("email",""),d.get("tool",""),d.get("source","site")))
+            except Exception as e: return self._send(400,{"error":str(e)})
+        if parts == ["api","keys"] and method == "POST":
+            if not self._auth_ok(): return self._send(401,{"error":"unauthorized"})
+            d=self._body(); ns=(d.get("namespace") or "").strip()
+            if not ns: return self._send(400,{"error":"namespace required"})
+            return self._send(201, store().create_api_key(ns,d.get("label","")))
         if not self._auth_ok():
-            return self._send(401, {"error": "unauthorized"})
+            # per-namespace API key: Bearer evm_... only for its namespace
+            raw=(self.headers.get("Authorization") or "").removeprefix("Bearer ").strip()
+            ns_ok=store().namespace_for_key(raw)
+            if not (len(parts)>=3 and parts[:2]==["v1","namespaces"] and ns_ok==parts[2]):
+                return self._send(401, {"error": "unauthorized"})
         # /v1/namespaces/{ns}/memories[/{id}] | /search | /profile
         if len(parts) >= 4 and parts[:2] == ["v1", "namespaces"]:
             ns, action = parts[2], parts[3]; s = store()
@@ -653,5 +691,5 @@ class Handler(BaseHTTPRequestHandler):
 
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", "8765"))
-    print(f"Evermind listening on http://127.0.0.1:{port}  db={DB_PATH}  (Ctrl+C to stop)", flush=True)
+    print(f"Contextiva listening on http://127.0.0.1:{port}  db={DB_PATH}  (Ctrl+C to stop)", flush=True)
     ThreadingHTTPServer(("127.0.0.1", port), Handler).serve_forever()

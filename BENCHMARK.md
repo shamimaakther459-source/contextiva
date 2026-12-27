@@ -1,4 +1,4 @@
-# Evermind Benchmark — honest numbers (22 Dec 2026)
+# Contextiva Benchmark — honest numbers (22 Dec 2026)
 
 Reproduce: `python3 bench/benchmark.py` (dataset + harness in `bench/benchmark.py`,
 raw output `bench/results.json`). $0, local, no LLM judge.

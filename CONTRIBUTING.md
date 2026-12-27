@@ -1,4 +1,4 @@
-# Contributing to Evermind
+# Contributing to Contextiva
 Early prototype — issues and small PRs welcome.
 1. Run tests first: `python3 -m unittest discover -s tests -v` (stdlib only, no installs).
 2. Keep it $0/self-hostable: Python stdlib + SQLite, no required API keys.
