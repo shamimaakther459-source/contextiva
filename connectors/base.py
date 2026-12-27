@@ -1,4 +1,4 @@
-"""Evermind connector base — ingest prep only, no accounts/auth/spend.
+"""Contextiva connector base — ingest prep only, no accounts/auth/spend.
 
 A connector turns already-fetched source documents into memories:
 chunk -> dedupe (stable custom_id from source+chunk hash) -> batch add.
@@ -27,7 +27,7 @@ def doc_custom_id(source, doc_id, idx):
 class Connector:
     source = "generic"
     def __init__(self, client):
-        """client: sdk.python.evermind.Evermind instance."""
+        """client: sdk.python.contextiva.Contextiva instance."""
         self.client = client
     def fetch(self):  # pragma: no cover - each source implements with user auth
         raise NotImplementedError("fetch needs user-connected account (Shamima yes first)")

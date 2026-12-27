@@ -1,4 +1,4 @@
-# Evermind connectors (prep — nothing connected)
+# Contextiva connectors (prep — nothing connected)
 
 Status: ingest pipeline ready + tested offline. **No account connected, no
 token requested, no spend.** Each live connection needs Shamima's explicit
