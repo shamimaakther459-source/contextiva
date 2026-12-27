@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Evermind honest local benchmark — reproducible, $0, no LLM judge.
+"""Contextiva honest local benchmark — reproducible, $0, no LLM judge.
 
 Measures RETRIEVAL only (is the gold memory in top-k?), not answer quality.
 Competitor headline numbers (LongMemEval/LoCoMo) measure LLM answers judged
