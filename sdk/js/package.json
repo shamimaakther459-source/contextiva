@@ -1,11 +1,11 @@
 {
-  "description": "Evermind \u2014 portable memory layer for AI apps and agents (prototype SDK, not yet published)",
+  "description": "Contextiva \u2014 portable memory layer for AI apps and agents (prototype SDK, not yet published)",
   "exports": {
-    ".": "./evermind.js"
+    ".": "./contextiva.js"
   },
   "license": "AGPL-3.0-only",
-  "main": "evermind.js",
-  "name": "evermind",
+  "main": "contextiva.js",
+  "name": "contextiva",
   "type": "module",
   "version": "0.3.0"
 }
