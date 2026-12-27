@@ -1,6 +1,6 @@
-# Evermind Quickstart (5 minutes)
+# Contextiva Quickstart (5 minutes)
 
-Evermind gives your AI app permanent, portable memory. Change AI, keep your memory.
+Contextiva gives your AI app permanent, portable memory. Change AI, keep your memory.
 
 ## 1. Run it ($0, self-hosted)
 ```sh
@@ -29,6 +29,6 @@ curl -X DELETE localhost:8765/v1/namespaces/user-1/memories/{id}
 ```
 
 Namespaces isolate users/agents/projects. Optional auth:
-`EVERMIND_API_KEY=secret python3 app.py`, then `Authorization: Bearer secret`.
+`CONTEXTIVA_API_KEY=secret python3 app.py`, then `Authorization: Bearer secret`.
 
 Next: SDKs (Python/JS), MCP server, semantic search, export/import portability.
