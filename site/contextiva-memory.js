@@ -3,14 +3,13 @@
 (function(){
 'use strict';
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-let demoUser=null;try{demoUser=JSON.parse((localStorage.getItem('contextiva_demo_user')||localStorage.getItem('evermind_demo_user'))||'null')}catch(e){}
+let demoUser=null;try{demoUser=JSON.parse(localStorage.getItem('contextiva_demo_user')||'null')}catch(e){}
 function nsFor(u){if(!u||!u.email)return 'user-1';let h=0;for(const c of u.email)h=(h*31+c.charCodeAt(0))>>>0;
  return 'user-'+u.email.split('@')[0].toLowerCase().replace(/[^a-z0-9]+/g,'-').slice(0,24)+'-'+h.toString(36)}
 const NS=nsFor(demoUser),KEY='contextiva_memories_'+NS,INIT='contextiva_memories_init_'+NS;
 const norm=s=>String(s).trim().toLowerCase().replace(/\s+/g,' ');
 const isSecret=s=>/\b(password|passwd|pin|otp|api[\s_-]?key|secret|token)\b\s*(is|:|=)\s*\S+/i.test(s)||/\b\d{4}[\s-]?\d{4}[\s-]?\d{4}[\s-]?\d{4}\b/.test(s);
 function load(){try{const v=JSON.parse(localStorage.getItem(KEY)||'null');if(Array.isArray(v))return v.filter(m=>m&&m.content).map(m=>({id:String(m.id||('local-'+Math.random().toString(36).slice(2))),content:String(m.content),example:!!m.example}))}catch(e){}
- try{const legacy=JSON.parse(localStorage.getItem('evermind_memories_'+NS)||'null');if(Array.isArray(legacy))return legacy.filter(m=>m&&m.content).map(m=>({id:String(m.id),content:String(m.content),example:!!m.example}))}catch(e){}
  return null}
 function save(items){try{localStorage.setItem(KEY,JSON.stringify(items));localStorage.setItem(INIT,'1');return true}catch(e){return false}}
 function ensure(){let items=load();
