@@ -4,7 +4,7 @@ __pycache__/
 *.db-shm
 *.db-wal
 .env
-evermind-code.zip
+contextiva-code.zip
 launch/
 MARKETING*.md
 PLAN.md
@@ -15,6 +15,8 @@ site/*.png
 !site/icon-192.png
 !site/icon-512.png
 !site/icon-maskable-512.png
+evermind-code.zip
+
 
 
 
